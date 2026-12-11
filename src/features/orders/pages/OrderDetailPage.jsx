@@ -1,3 +1,7 @@
+import { SUPPORT_LINKS } from "../../../shared/constants/support"
+import { OrderDialog, PriceDetails, ProofButton } from "../components/PaymentTools"
+import "../components/payment.css"
+import OrderFiles from "../../cart/OrderFiles"
 import { useState } from "react"
 import { IoArrowBack } from "react-icons/io5"
 import { LuClipboardList } from "react-icons/lu"
@@ -8,7 +12,7 @@ import {
   FiRefreshCcw,
   FiCheck,
 } from "react-icons/fi"
-import qrisPickarya from "../../../assets/qris-pickarya.jpeg"
+import qrisPickarya from "../../../assets/qris-urchoco.jpg"
 import { ORDER_STATUS } from "../constants/orderStatus"
 function OrderDetailPage({
   role = "buyer",
@@ -34,11 +38,12 @@ function OrderDetailPage({
   const [uploadLinkError, setUploadLinkError] = useState("")
 
   const [showPaymentProofPopup, setShowPaymentProofPopup] = useState(false)
-  const [paymentProofLink, setPaymentProofLink] = useState("")
+  const [proofFile, setProofFile] = useState(null)
+  const [savingProof, setSavingProof] = useState(false)
   const [paymentProofError, setPaymentProofError] = useState("")
   const [isEditingUploadLink, setIsEditingUploadLink] = useState(false)
   const [isEditingPaymentProof, setIsEditingPaymentProof] = useState(false)
-  const ADMIN_WHATSAPP_LINK = "https://wa.me/6282228874637"
+  const ADMIN_WHATSAPP_LINK = SUPPORT_LINKS.whatsapp
 
   const formatDateTime = (dateStr) => {
   if (!dateStr || dateStr === '-') return '-'
@@ -65,7 +70,6 @@ function OrderDetailPage({
   const product = selectedOrder?.product || "Unknown Product"
   const productCoverImageUrl = selectedOrder?.productCoverImageUrl || ""
   const price = selectedOrder?.priceRange || selectedOrder?.price || "-"
-  const totalPrice = selectedOrder?.totalPrice || price
   const quantity = selectedOrder?.quantity || 1
   const description = selectedOrder?.description || "-"
   const status = selectedOrder?.status || ORDER_STATUS.WAITING
@@ -141,7 +145,7 @@ function OrderDetailPage({
   const priceNumber =
     Number(finalPriceInput.replace(/\D/g, "")) || 0
 
-  const receivedAmount = priceNumber - priceNumber * 0.1
+  const receivedAmount = priceNumber - Math.round(priceNumber * 0.1)
 
   const formatRupiah = (number) => {
     return `Rp${Number(number).toLocaleString("id-ID")}`
@@ -174,7 +178,7 @@ function OrderDetailPage({
   return (
     <img
       src={qrisPickarya}
-      alt="QRIS pembayaran"
+      alt="QRIS pembayaran URCHOCO STORE, DIGITAL"
       className="w-[270px] h-[270px] object-contain"
     />
   )
@@ -209,8 +213,8 @@ function OrderDetailPage({
   setShowUploadPopup(true)
 }
 
-  const openPaymentProofPopup = (currentLink = "", isEditing = false) => {
-  setPaymentProofLink(currentLink || "")
+  const openPaymentProofPopup = (isEditing = false) => {
+  setProofFile(null)
   setPaymentProofError("")
   setIsEditingPaymentProof(isEditing)
   setShowPaymentProofPopup(true)
@@ -245,25 +249,20 @@ function OrderDetailPage({
   setIsEditingUploadLink(false)
 }
 
-  const handleSubmitPaymentProof = () => {
-  const validLink = getValidExternalLink(paymentProofLink)
-
-  if (!validLink) {
-    setPaymentProofError("Masukkan link bukti pembayaran yang valid. Pastikan akses file sudah dibuka.")
-    return
+  const handleSubmitPaymentProof = async () => {
+    if (savingProof) return
+    setSavingProof(true)
+    setPaymentProofError("")
+    try {
+      const save = isEditingPaymentProof ? updatePaymentProofLink : confirmPaymentByBuyer
+      await save(id, proofFile)
+      setShowPaymentProofPopup(false)
+    } catch (err) {
+      setPaymentProofError(err.message || "Bukti gagal disimpan.")
+    } finally {
+      setSavingProof(false)
+    }
   }
-
-  if (isEditingPaymentProof) {
-    updatePaymentProofLink(id, validLink)
-  } else {
-    confirmPaymentByBuyer(id, validLink)
-  }
-
-  setShowPaymentProofPopup(false)
-  setPaymentProofLink("")
-  setPaymentProofError("")
-  setIsEditingPaymentProof(false)
-}
 
   const headerStatus = isCancelled
     ? "Dibatalkan"
@@ -274,7 +273,7 @@ function OrderDetailPage({
         : isProcessed || isResultUploaded
           ? "Diproses"
           : isUnpaid
-            ? "Belum Dibayar"
+            ? (isBuyerConfirmedPayment ? "Menunggu verifikasi" : "Belum dibayar")
             : "Menunggu persetujuan"
 
   const headerStatusType = isCancelled
@@ -405,6 +404,7 @@ function OrderDetailPage({
         ? "Lihat Bukti Pembayaran"
         : null,
     linkHref: paymentProofHref || "",
+    extra: role === "buyer" && <ProofButton order={selectedOrder} />,
     active: false,
     icon: <FiDollarSign />,
   })
@@ -703,15 +703,9 @@ function OrderDetailPage({
   const paymentProofHref = getValidExternalLink(selectedOrder?.paymentProofLink)
 
   timelineSteps.push({
-    date: 
-      role === "artist" 
-        ? acceptedAt 
-        : paymentConfirmedAt,
-    title: "Menunggu pembayaran",
-    subtitles:
-      role === "artist"
-        ? ["Buyer akan melakukan pembayaran"]
-        : ["Menunggu verifikasi pembayaran oleh admin"],
+    date: paymentConfirmedAt,
+    title: "Menunggu verifikasi pembayaran",
+    subtitles: ["Bukti pembayaran sudah dikirim. Admin akan memeriksanya."],
     linkText:
       role === "buyer" && paymentProofHref
         ? "Lihat Bukti Pembayaran"
@@ -723,12 +717,13 @@ function OrderDetailPage({
     active: true,
     icon: <FiDollarSign />,
     extra:
-      role === "buyer" && paymentProofHref ? (
-        <div className="flex justify-end mt-3 w-full">
+      role === "buyer" ? (
+        <div className="grid gap-2 mt-3">
+          <ProofButton order={selectedOrder} />
           <button
             type="button"
             onClick={() =>
-              openPaymentProofPopup(selectedOrder?.paymentProofLink, true)
+              openPaymentProofPopup(true)
             }
             className="w-[230px] h-[46px] bg-black text-white rounded-[10px] text-[18px]"
           >
@@ -757,15 +752,13 @@ function OrderDetailPage({
         role === "buyer" ? (
           <>
             <div className="pk-payment-box">
-              <p className="pk-payment-total">
-                {totalPrice}
-              </p>
+
 
               <DummyQR />
             </div>
 
             <p className="pk-payment-note">
-              Lakukan konfirmasi dengan mengirim bukti pembayaran berupa link google drive
+              Setelah membayar, unggah foto atau PDF bukti pembayaran.
             </p>
           </>
         ) : null,
@@ -839,61 +832,17 @@ function OrderDetailPage({
   return (
     <>
       {showPricePopup && (
-        <>
-          <div
-  className="fixed inset-0 bg-black/30 z-[80]"
-  onClick={() => {
-    setShowUploadPopup(false)
-    setUploadMode("result")
-    setGdriveLink("")
-    setUploadLinkError("")
-    setIsEditingUploadLink(false)
-  }}
-/>
-
-          <div className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] bg-white rounded-[28px] shadow-lg z-[90] px-10 py-10">
-            <p className="text-[24px] text-center">
-              Tentukan harga final untuk pesanan ini
-            </p>
-
-            <div className="flex items-center gap-4 mt-8">
-              <p className="text-[24px]">
-                Rp
-              </p>
-
-              <input
-                value={finalPriceInput}
-                onChange={handlePriceChange}
-                className="w-[135px] h-[68px] border-[3px] border-black rounded-[18px] text-[24px] text-center outline-none"
-              />
-            </div>
-
-            {priceNumber > 0 && (
-              <p className="text-[16px] text-red-500 mt-3">
-                Nominal harga yang akan diterima: {formatRupiah(receivedAmount)}
-              </p>
-            )}
-
-            <div className="flex justify-end gap-7 mt-10">
-              <button
-                onClick={() => {
-                  setShowPricePopup(false)
-                  setFinalPriceInput("0")
-                }}
-                className="w-[130px] h-[46px] border-[3px] border-black rounded-[10px] text-[20px]"
-              >
-                Cancel
-              </button>
-
-              <button
-                onClick={handleAcceptOrder}
-                className="w-[140px] h-[46px] bg-black text-white rounded-[10px] text-[20px]"
-              >
-                Ajukan
-              </button>
-            </div>
-          </div>
-        </>
+        <OrderDialog title="Tentukan harga pesanan" onCancel={() => setShowPricePopup(false)}>
+          <label>Harga final (Rp)
+            <input className="pk-input" autoFocus inputMode="numeric"
+              value={finalPriceInput} onChange={handlePriceChange} />
+          </label>
+          <p>Setelah biaya layanan 10%, kamu menerima <strong>{formatRupiah(receivedAmount)}</strong>.</p>
+          <footer>
+            <button className="pk-btn pk-btn-ghost" onClick={() => setShowPricePopup(false)}>Batal</button>
+            <button className="pk-btn pk-btn-primary" disabled={!priceNumber} onClick={handleAcceptOrder}>Ajukan</button>
+          </footer>
+        </OrderDialog>
       )}
 
       {showUploadPopup && (
@@ -957,57 +906,30 @@ function OrderDetailPage({
       )}
 
       {showPaymentProofPopup && (
-  <>
-    <div className="fixed inset-0 bg-black/40 z-40" />
-
-    <div className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-[#F5F5F5] rounded-[18px] p-8 z-50 shadow-lg w-[520px]">
-      <p className="text-[24px] text-center">
-        {isEditingPaymentProof ? "Ganti Link Bukti Pembayaran" : "Link Bukti Pembayaran"}
-      </p>
-
-      <input
-        value={paymentProofLink}
-        onChange={(e) => {
-          setPaymentProofLink(e.target.value)
-          setPaymentProofError("")
-        }}
-        placeholder="Masukkan link G-drive bukti pembayaran"
-        className="w-full h-[46px] border-[3px] border-black rounded-[18px] px-4 text-[18px] outline-none mt-6"
-      />
-
-      <p className="text-[16px] text-[#8A8A8A] mt-2">
-  Pastikan link benar dan akses file sudah dibuka.
-</p>
-
-      {paymentProofError && (
-        <p className="text-[#FD0707] text-[16px] mt-3">
-          {paymentProofError}
-        </p>
+        <OrderDialog
+          title={isEditingPaymentProof ? "Ganti bukti pembayaran" : "Unggah bukti pembayaran"}
+          onCancel={() => { if (!savingProof) setShowPaymentProofPopup(false) }}
+        >
+          <label>File bukti · JPG, PNG, atau PDF, maks. 5 MB
+            <input type="file" accept="image/jpeg,image/png,application/pdf"
+              disabled={savingProof}
+              onChange={event => {
+                setProofFile(event.target.files[0])
+                setPaymentProofError("")
+              }} />
+          </label>
+          <p>Bukti bisa diganti sampai admin mengonfirmasi pembayaran.</p>
+          {paymentProofError && <p role="alert">{paymentProofError}</p>}
+          <footer>
+            <button className="pk-btn pk-btn-ghost" disabled={savingProof}
+              onClick={() => setShowPaymentProofPopup(false)}>Batal</button>
+            <button className="pk-btn pk-btn-primary" disabled={!proofFile || savingProof}
+              onClick={handleSubmitPaymentProof}>
+              {savingProof ? "Mengirim…" : "Simpan bukti"}
+            </button>
+          </footer>
+        </OrderDialog>
       )}
-
-      <div className="flex justify-center gap-4 mt-6">
-        <button
-          onClick={() => {
-            setShowPaymentProofPopup(false)
-            setPaymentProofLink("")
-            setPaymentProofError("")
-            setIsEditingPaymentProof(false)
-          }}
-          className="w-[130px] h-[46px] border-[3px] border-black rounded-[10px] text-[20px]"
-        >
-          Cancel
-        </button>
-
-        <button
-          onClick={handleSubmitPaymentProof}
-          className="w-[130px] h-[46px] bg-black text-white rounded-[10px] text-[20px]"
-        >
-          {isEditingPaymentProof ? "Simpan" : "Kirim"}
-        </button>
-      </div>
-    </div>
-  </>
-)}
 
       <div className="pk-order-detail-shell">
         <div className="pk-order-detail-card">
@@ -1024,7 +946,7 @@ function OrderDetailPage({
               <div>
                 <p className="pk-order-label">Detail Pesanan</p>
                 <p className="pk-order-number">
-                  #{id ? id.slice(-6).toUpperCase() : "------"}
+                  #{id ? String(id).slice(-6).toUpperCase() : "------"}
                 </p>
               </div>
             </div>
@@ -1033,6 +955,13 @@ function OrderDetailPage({
               {headerStatus}
             </p>
           </div>
+
+          {selectedOrder.totalPrice && (
+            <section className="brief-section agreed-total">
+              <h3>Harga pesanan yang disepakati</h3>
+              <PriceDetails total={selectedOrder.totalPrice} />
+            </section>
+          )}
 
           <div className="pk-order-timeline-wrap">
             <div className="pk-order-section-heading">
@@ -1059,20 +988,15 @@ function OrderDetailPage({
           <div className="pk-order-summary-card">
             <div className="pk-order-section-heading">
               <p>Ringkasan Brief</p>
-              <span>Informasi produk dan catatan pesanan.</span>
+
             </div>
 
             <div className="pk-order-product-row">
-              <div className="pk-order-product-image">
-                {productCoverImageUrl ? (
-                  <img
-                    src={productCoverImageUrl}
-                    alt={product}
-                  />
-                ) : (
-                  <span>Tidak ada gambar</span>
-                )}
-              </div>
+              {productCoverImageUrl && (
+                <div className="pk-order-product-image">
+                  <img src={productCoverImageUrl} alt={product} />
+                </div>
+              )}
 
               <div className="pk-order-product-info">
                 <p className="pk-order-person-name">
@@ -1083,15 +1007,25 @@ function OrderDetailPage({
                   {product} <span>x{quantity}</span>
                 </p>
 
-                <p className="pk-order-price">
-                  {price}
-                </p>
+                {price && price !== "-" && (
+                  <p className="pk-order-price">Estimasi harga produk: {price}</p>
+                )}
               </div>
             </div>
 
-            <div className="pk-order-description">
+            <section className="brief-section">
+              <h3>Deskripsi brief</h3>
               <p>{description}</p>
-            </div>
+            </section>
+
+            <section className="brief-section">
+              <h3>Lampiran brief</h3>
+              {selectedOrder.briefFiles?.length ? (
+                <OrderFiles order={selectedOrder} />
+              ) : (
+                <p>Tanpa lampiran</p>
+              )}
+            </section>
           </div>
         </div>
       </div>

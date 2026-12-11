@@ -16,7 +16,9 @@ function ArtistPortfolioPage({
   const pages = portfolio?.pages || []
   const products = portfolio?.products || []
   const hasPortfolio = pages.length > 0
-  const canPublish = hasPortfolio && products.length > 0
+  const [publishing, setPublishing] = useState(false)
+  const canPublish = hasPortfolio && !publishing &&
+    (portfolio?.isPublished ? portfolio.publicationChanged : products.length > 0)
 
   if (!hasPortfolio) {
     return (
@@ -104,7 +106,9 @@ function ArtistPortfolioPage({
         />
 
         <div className="pt-1 min-w-[220px]">
-          <p className="text-[24px] font-black tracking-[-0.04em] text-[#333333]">{portfolio.title || "Portoku 1"}</p>
+          <button type="button" className="pk-btn pk-btn-outline" onClick={onUploadClick}>
+            Edit gambar dan durasi
+          </button>
 
           <div className="flex items-center gap-2 mt-2 text-[#777777]">
             <FiClock className="text-[18px]" />
@@ -113,7 +117,7 @@ function ArtistPortfolioPage({
 
           {portfolio?.isPublished && (
             <p className="text-[14px] text-green-700 font-bold mt-3 bg-green-50 border border-green-100 rounded-full px-3 py-1 inline-flex">
-              Sudah dipublikasikan
+              {portfolio.publicationChanged ? "Ada perubahan yang belum dipublikasikan" : "Sudah dipublikasikan"}
             </p>
           )}
         </div>
@@ -194,7 +198,14 @@ function ArtistPortfolioPage({
 
       <div className="flex flex-col items-end mt-8">
         <button
-          onClick={onPublishClick}
+          onClick={async () => {
+            setPublishing(true)
+            try {
+              await onPublishClick()
+            } finally {
+              setPublishing(false)
+            }
+          }}
           disabled={!canPublish}
           className={canPublish ? "pk-btn pk-btn-primary" : "pk-btn pk-btn-ghost"}
           style={{ minWidth: 180 }}
@@ -202,7 +213,7 @@ function ArtistPortfolioPage({
           {portfolio?.isPublished ? "Update Publikasi" : "Publikasikan"}
         </button>
 
-        {!canPublish && (
+        {!portfolio?.isPublished && !products.length && (
           <p className="text-[14px] text-[#777777] mt-2">
             Tambahkan produk dulu sebelum publikasi
           </p>

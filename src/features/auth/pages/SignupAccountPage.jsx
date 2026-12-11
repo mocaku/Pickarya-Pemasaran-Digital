@@ -1,3 +1,4 @@
+import PasswordInput from "./PasswordInput"
 import { useId, useState } from "react";
 import { checkEmailExists } from "../services/authService";
 
@@ -148,7 +149,7 @@ function SignupAccountPage({ setCurrentPage, signupData, setSignupData }) {
             BUAT PASSWORD
           </label>
 
-          <input
+          <PasswordInput
             id={passwordId}
             name="password"
             type="password"

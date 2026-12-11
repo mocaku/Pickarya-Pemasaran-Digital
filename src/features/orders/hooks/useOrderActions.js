@@ -1,3 +1,5 @@
+import { creditPreviewOrder } from "../../auth/services/projectProgress"
+import { savePaymentProof } from "../utils/paymentProof"
 import { ORDER_STATUS } from "../constants/orderStatus"
 import { updateOrderStatus } from "../../auth/services/orderService"  // ✅ import API
 
@@ -8,6 +10,7 @@ import {
 } from "../utils/orderHelpers"
 
 export function useOrderActions({
+  orders = [],
   setOrders = () => {},
   setSelectedOrder = () => {},
   setCurrentPage = () => {},
@@ -51,13 +54,13 @@ export function useOrderActions({
     showToast("Harga berhasil diajukan", 5000)
   }
 
-  const confirmPaymentByBuyer = async (id, paymentProofLink) => {
+  const confirmPaymentByBuyer = async (id, file) => {
+    const paymentProof = await savePaymentProof(id, file, false)
     const changes = {
       status: ORDER_STATUS.BUYER_CONFIRMED_PAYMENT,
       paymentConfirmedAt: getCurrentOrderDateTime(),
-      paymentProofLink,
+      paymentProof, paymentProofLink: "",
     }
-    await updateOrderStatus(id, 'buyer-confirm-payment', { paymentProofLink })  // ✅
     setOrders((prevOrders) => updateOrderById(prevOrders, id, changes))
     setSelectedOrder((prevOrder) => updateSelectedOrderById(prevOrder, id, changes))
     showToast("Konfirmasi pembayaran berhasil dikirim", 5000)
@@ -107,7 +110,10 @@ export function useOrderActions({
       status: ORDER_STATUS.COMPLETED,
       completedAt: getCurrentOrderDateTime(),
     }
-    await updateOrderStatus(id, 'complete')  // ✅
+    const order = orders.find(o => String(o._id || o.id) === String(id))
+    if (!import.meta.env.VITE_API_URL && !["result_uploaded", "revision_uploaded"].includes(order?.status)) return
+    await updateOrderStatus(id, "complete")
+    if (!import.meta.env.VITE_API_URL) creditPreviewOrder(order)
     setOrders((prevOrders) => updateOrderById(prevOrders, id, changes))
     setSelectedOrder((prevOrder) => updateSelectedOrderById(prevOrder, id, changes))
     setActiveSidebar("orders")
@@ -115,12 +121,12 @@ export function useOrderActions({
     showToast("Pesanan berhasil diselesaikan", 5000)
   }
 
-  const updatePaymentProofLink = async (id, paymentProofLink) => {
-  const changes = { paymentProofLink }
-  await updateOrderStatus(id, 'update-payment-proof', { paymentProofLink })  // ✅
+  const updatePaymentProofLink = async (id, file) => {
+  const paymentProof = await savePaymentProof(id, file, true)
+  const changes = { paymentProof, paymentProofLink: "" }
   setOrders((prevOrders) => updateOrderById(prevOrders, id, changes))
   setSelectedOrder((prevOrder) => updateSelectedOrderById(prevOrder, id, changes))
-  showToast("Link bukti pembayaran berhasil diganti", 5000)
+  showToast("Bukti pembayaran berhasil diganti", 5000)
 }
 
   const updateResultLink = async (id, resultLink) => {

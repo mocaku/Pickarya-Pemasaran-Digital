@@ -52,7 +52,7 @@ export default function AdminLoginPage() {
 
 const styles = {
   wrapper: { minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f5f5f5' },
-  card: { background: '#fff', borderRadius: 12, padding: '40px 32px', width: 340, boxShadow: '0 4px 20px rgba(0,0,0,0.1)' },
+  card: { background: '#fff', borderRadius: 12, padding: '40px 32px', width: "min(340px, calc(100% - 32px))", boxSizing: "border-box", boxShadow: '0 4px 20px rgba(0,0,0,0.1)' },
   title: { margin: 0, fontSize: 22, fontWeight: 700, color: '#1a1a1a' },
   sub: { color: '#888', marginTop: 4, marginBottom: 24, fontSize: 14 },
   error: { color: '#e53e3e', fontSize: 14, marginBottom: 12 },

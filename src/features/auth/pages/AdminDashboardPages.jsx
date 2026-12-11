@@ -1,3 +1,4 @@
+import { ProofButton } from "../../orders/components/PaymentTools"
 import { useEffect, useState } from 'react';
 
 const STATUS_LABEL = {
@@ -56,17 +57,21 @@ export default function AdminDashboardPage() {
     }
   };
 
-  const handleConfirmPayment = async (orderId) => {
+  const handleConfirmPayment = async (orderId, version) => {
     if (!window.confirm('Konfirmasi pembayaran order ini?')) return;
     setConfirmingId(orderId);
     try {
       const res = await fetch(`${import.meta.env.VITE_API_URL}/admin/orders/${orderId}/confirm-payment`, {
         method: 'PATCH',
-        headers: { 'x-admin-token': token },
+        headers: { "x-admin-token": token, "Content-Type": "application/json" },
+        body: JSON.stringify({ proofVersion: version }),
       });
       if (res.ok) {
         await fetchOrders();
         alert('✅ Pembayaran berhasil dikonfirmasi! Artist sudah bisa mengerjakan order.');
+      } else {
+        await fetchOrders();
+        alert("Data pembayaran berubah atau gagal dikonfirmasi. Periksa bukti terbaru.");
       }
     } catch {
       alert('Gagal konfirmasi');
@@ -83,7 +88,7 @@ export default function AdminDashboardPage() {
   const filtered = filter === 'all' ? orders : orders.filter(o => o.status === filter);
 
   return (
-    <div style={styles.wrapper}>
+    <div className="pk-admin-layout" style={styles.wrapper}>
       <div style={styles.header}>
         <span style={styles.headerTitle}>🛠 Pickarya Admin</span>
         <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
@@ -158,6 +163,12 @@ export default function AdminDashboardPage() {
                   </div>
                 </div>
 
+                {order.paymentProof?.name && (
+                  <div style={styles.proofBox}>
+                    <strong>Bukti pembayaran</strong>
+                    <ProofButton order={order} admin />
+                  </div>
+                )}
                 {order.paymentProofLink && (
                   <div style={styles.proofBox}>
                     <span style={styles.infoLabel}>Bukti Pembayaran (GDrive)</span>
@@ -184,7 +195,7 @@ export default function AdminDashboardPage() {
               {order.status === 'buyer_confirmed_payment' && (
                 <div style={styles.cardFooter}>
                   <button
-                    onClick={() => handleConfirmPayment(order._id)}
+                    onClick={() => handleConfirmPayment(order._id, order.paymentProof?.version)}
                     disabled={confirmingId === order._id}
                     style={styles.confirmBtn}
                   >

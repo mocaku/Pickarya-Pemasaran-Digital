@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "@fontsource-variable/inter";
 
 /* =========================================================
    PICKARYA COLORFUL LAYOUT-PRESERVED THEME
@@ -39,12 +40,12 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { scroll-behavior: smooth; overflow-y: scroll; scrollbar-gutter: stable; }
+html { scroll-behavior: smooth; overflow-y: scroll; scrollbar-gutter: stable; scroll-padding-top: calc(var(--pk-header-height, 72px) + 12px); }
 body {
   margin: 0;
   min-height: 100vh;
   color: var(--text-dark);
-  font-family: Inter, "Segoe UI", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+  font-family: "Inter Variable", sans-serif;
   background:
     radial-gradient(circle at 12% 12%, rgba(242, 201, 76, 0.44), transparent 28%),
     radial-gradient(circle at 88% 8%, rgba(52, 118, 178, 0.16), transparent 24%),
@@ -87,7 +88,7 @@ p { margin: 0; }
 /* PAGE WRAPPER - susunan halaman tetap, hanya spacing dibuat rapi */
 .pk-page {
   min-height: 100vh;
-  padding: 100px clamp(18px, 4vw, 52px) 80px;
+  padding: 26px clamp(18px, 4vw, 52px) 80px;
 }
 .pk-page-narrow { max-width: 760px; margin-inline: auto; }
 .pk-page-title {
@@ -116,11 +117,10 @@ p { margin: 0; }
 
 /* HEADER */
 .pk-header {
-  position: fixed;
+  position: sticky;
   top: 0;
-  left: 0;
   width: 100%;
-  min-height: 74px;
+  min-height: var(--pk-header-height, 72px);
   background: rgba(255, 255, 255, 0.86);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
@@ -737,9 +737,8 @@ input:focus, textarea:focus, select:focus {
   .pk-upload-layout { flex-direction: column; }
 }
 @media (max-width: 768px) {
-  .pk-header { flex-wrap: wrap; min-height: auto; }
   .pk-search { order: 3; width: 100%; }
-  .pk-page { padding-top: 118px; }
+  .pk-page { padding-top: 18px; }
   .pk-home-stats { grid-template-columns: 1fr; }
   .pk-home-toolbar { align-items: flex-start; flex-direction: column; }
   .pk-artist-grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; }
@@ -1384,4 +1383,96 @@ input:focus, textarea:focus, select:focus {
     width: 100%;
     height: 150px;
   }
+}
+
+.brief-file-help {
+  margin: 4px 0 12px;
+  color: var(--gray-text);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.brief-files {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(64px, 88px));
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.brief-file {
+  position: relative;
+  min-width: 0;
+}
+
+.brief-file-preview {
+  display: flex;
+  aspect-ratio: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  overflow: hidden;
+  border: 1px solid var(--gray-mid);
+  border-radius: 10px;
+  background: #f7f8fa;
+  color: var(--text-dark);
+  text-decoration: none;
+}
+
+.brief-file-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.brief-file-name {
+  max-width: 85%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 11px;
+}
+
+.pk-brief-card .brief-file-remove {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 1px solid #ddd;
+  border-radius: 50%;
+  background: white;
+  color: #333;
+  font-size: 19px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.brief-file-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+
+.pk-brief-card .brief-file-actions button {
+  width: auto;
+  min-width: 0;
+  min-height: 36px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-dark);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Jarak dihitung mulai dari bawah navbar. */
+.pk-page:has(> .pk-home-hero) {
+  padding-top: clamp(16px, 2vw, 26px);
 }

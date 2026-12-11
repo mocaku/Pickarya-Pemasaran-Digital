@@ -1,3 +1,4 @@
+import PasswordInput from "./PasswordInput"
 import { useId, useState } from "react"
 import { loginUser } from "../services/authService"
 
@@ -51,7 +52,7 @@ function LoginPage({ setCurrentPage, onLoginSuccess }) {
 
           <div>
             <label htmlFor={passwordId} className="pk-label">Password</label>
-            <input id={passwordId} name="password" type="password" autoComplete="current-password"
+            <PasswordInput id={passwordId} name="password" autoComplete="current-password"
               value={formData.password} onChange={handleChange} placeholder="••••••••" className="pk-input" />
           </div>
 

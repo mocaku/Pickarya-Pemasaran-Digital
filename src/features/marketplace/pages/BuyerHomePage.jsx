@@ -1,4 +1,5 @@
 import { HiOutlineAdjustmentsHorizontal } from "react-icons/hi2"
+import { FiImage } from "react-icons/fi"
 import ArtistCard from "../components/ArtistCard"
 
 function BuyerHomePage({
@@ -20,7 +21,7 @@ function BuyerHomePage({
   const activeFilterCount = selectedCategories.length + selectedLevels.length
 
   return (
-    <div className="pk-page">
+    <main className="pk-page pk-marketplace-home">
       {/* HERO TAMBAHAN — layout utama tetap: filter + selected filter + artist grid */}
       <div className="pk-home-hero">
         <div className="pk-home-copy">
@@ -29,8 +30,7 @@ function BuyerHomePage({
             Temukan <span>artist terbaik</span> untuk karya digitalmu
           </h1>
           <p className="pk-home-desc">
-            Pilih artist sesuai kategori, level, dan gaya portofolio. Kamu bisa melihat detail karya,
-            menyukai portofolio, lalu mengirim brief pesanan dengan alur yang tetap sama seperti sebelumnya.
+            Jelajahi portofolio, pilih artist sesuai kebutuhanmu, dan ajukan brief untuk karya yang kamu inginkan.
           </p>
         </div>
 
@@ -53,7 +53,7 @@ function BuyerHomePage({
       {/* TOP BAR */}
       <div className="pk-home-toolbar">
         <div>
-          <p className="pk-toolbar-title">Rekomendasi Artist</p>
+          <h2 className="pk-toolbar-title">Rekomendasi Artist</h2>
           <p className="pk-toolbar-subtitle">
             {searchQuery.trim()
               ? `Hasil pencarian untuk "${searchQuery.trim()}"`
@@ -61,11 +61,12 @@ function BuyerHomePage({
           </p>
         </div>
 
-        <div style={{ position: "relative" }}>
+        <div className="pk-home-filter">
           <button
             onClick={() => setShowFilter(!showFilter)}
-            className={`pk-btn ${hasFilters ? "pk-btn-yellow" : "pk-btn-outline"}`}
-            style={{ gap: 8, height: 42, fontSize: 14 }}
+            type="button"
+            aria-expanded={showFilter}
+            className={`pk-btn pk-filter-trigger ${hasFilters ? "pk-filter-selected" : "pk-btn-outline"}`}
           >
             <HiOutlineAdjustmentsHorizontal style={{ fontSize: 18 }} />
             Filter
@@ -85,9 +86,7 @@ function BuyerHomePage({
             <>
               <div onClick={() => setShowFilter(false)} style={{ position: "fixed", inset: 0, zIndex: 10 }} />
               <div className="pk-filter-panel" style={{ position: "absolute", top: 52, right: 0, zIndex: 20 }}>
-                <p style={{ fontSize: 18, fontWeight: 900, marginBottom: 20, color: "var(--text-dark)", letterSpacing: "-0.03em" }}>
-                  Filter Artist
-                </p>
+                <h3 className="pk-filter-title">Filter Artist</h3>
 
                 <p style={{ fontSize: 12, fontWeight: 900, textTransform: "uppercase", letterSpacing: "0.08em", color: "var(--gray-text)", marginBottom: 10 }}>
                   Produk
@@ -188,8 +187,8 @@ function BuyerHomePage({
           ))}
         </div>
       ) : (
-        <div className="pk-empty">
-          <div className="pk-empty-icon">🎨</div>
+        <div className="pk-card pk-empty">
+          <div className="pk-empty-icon"><FiImage aria-hidden="true" /></div>
           <p className="pk-empty-text">
             {searchQuery.trim()
               ? `Artist "${searchQuery.trim()}" tidak ditemukan`
@@ -197,7 +196,7 @@ function BuyerHomePage({
           </p>
         </div>
       )}
-    </div>
+    </main>
   )
 }
 

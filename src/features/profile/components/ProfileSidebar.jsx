@@ -1,14 +1,10 @@
-import { FiUser } from "react-icons/fi"
-import { LuClipboardList } from "react-icons/lu"
+import { FiHeart, FiImage, FiList, FiStar } from "react-icons/fi"
 
-function ProfileSidebar({
-  role = "buyer",
-  activeSidebar = "account",
-  setActiveSidebar = () => {},
-  activeOrderStatus = "waiting",
-  setActiveOrderStatus = () => {},
-  setCurrentPage = () => {},
-}) {
+function ProfileSidebar({ role, activeSidebar, setActiveSidebar, activeOrderStatus, setActiveOrderStatus }) {
+  const artist = role === "artist"
+  const tabs = artist
+    ? [["portfolio", "Portofolio", FiImage], ["orders", "Riwayat penjualan", FiList], ["reviews", "Ulasan", FiStar]]
+    : [["orders", "Riwayat pesanan", FiList], ["reviews", "Riwayat ulasan", FiStar], ["favorites", "Favorit", FiHeart]]
   const orderSubItems = role === "artist"
     ? [
         { value: "artist_incoming",  label: "Pesanan Masuk" },
@@ -18,7 +14,7 @@ function ProfileSidebar({
       ]
     : [
         { value: "waiting",   label: "Menunggu Persetujuan" },
-        { value: "unpaid",    label: "Belum Dibayar" },
+        { value: "unpaid",    label: "Pembayaran" },
         { value: "process",   label: "Diproses" },
         { value: "revision",  label: "Revisi" },
         { value: "completed", label: "Selesai" },
@@ -26,44 +22,24 @@ function ProfileSidebar({
       ]
 
   return (
-    <div className="pk-sidebar">
-      <p className="pk-sidebar-title">Menu Profil</p>
-      <button
-        onClick={() => { setActiveSidebar("account"); setCurrentPage("profile") }}
-        className={`pk-sidebar-btn ${activeSidebar === "account" ? "active" : ""}`}
-      >
-        <FiUser style={{ fontSize: 18, flexShrink: 0 }} />
-        Akun
-      </button>
-
-      <hr className="pk-divider" />
-
-      <button
-        onClick={() => {
-          setActiveSidebar("orders")
-          setActiveOrderStatus(role === "artist" ? "artist_incoming" : "waiting")
-          setCurrentPage("profile")
-        }}
-        className={`pk-sidebar-btn ${activeSidebar === "orders" ? "active" : ""}`}
-      >
-        <LuClipboardList style={{ fontSize: 18, flexShrink: 0 }} />
-        {role === "artist" ? "Riwayat Penjualan" : "Riwayat Pesanan"}
-      </button>
-
+    <>
+      <nav className="pk-dashboard-tabs" aria-label="Menu profil">
+        {tabs.map(([value, label, Icon]) => (
+          <button key={value} aria-pressed={activeSidebar === value} onClick={() => setActiveSidebar(value)}>
+            <Icon size={19} aria-hidden="true" />{label}
+          </button>
+        ))}
+      </nav>
       {activeSidebar === "orders" && (
-        <div className="pk-sidebar-sub">
-          {orderSubItems.map((item) => (
-            <button
-              key={item.value}
-              onClick={(e) => { e.stopPropagation(); setActiveOrderStatus(item.value); setCurrentPage("profile") }}
-              className={`pk-sidebar-sub-btn ${activeOrderStatus === item.value ? "active" : ""}`}
-            >
-              {item.label}
+        <div className="pk-order-filters" role="group" aria-label="Status pesanan">
+          {orderSubItems.map(({ value, label }) => (
+            <button key={value} aria-pressed={activeOrderStatus === value} onClick={() => setActiveOrderStatus(value)}>
+              {label}
             </button>
           ))}
         </div>
       )}
-    </div>
+    </>
   )
 }
 

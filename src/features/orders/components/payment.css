@@ -1,0 +1,43 @@
+.pk-order-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(400px, calc(100% - 32px));
+  max-height: 85dvh;
+  overflow: auto;
+  padding: clamp(16px, 4vw, 26px);
+  border: 0;
+  border-radius: 18px;
+  color: #303030;
+  background: white;
+  box-sizing: border-box;
+}
+
+.pk-order-dialog::backdrop { background: #13182075; }
+.pk-order-dialog h2 { font-weight: 750; font-size: 20px; margin-bottom: 14px; }
+.pk-order-dialog input { width: 100%; margin-block: 8px; min-width: 0; }
+.pk-order-dialog [role="alert"] { color: #a32b32; }
+
+.pk-order-dialog footer {
+  margin-top: 18px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.pk-fees { width: 100%; margin: 12px 0; padding: 12px 0; font-size: 14px; }
+.pk-fees > div { display: flex; justify-content: space-between; gap: 12px; }
+.pk-fees dd { white-space: nowrap; }
+.pk-fees > div:last-child {
+  border-top: 1px solid #ddd;
+  padding-top: 6px;
+  margin-top: 6px;
+  font-weight: 750;
+}
+
+.pk-order-description .pk-brief-text {
+  font-weight: 750;
+  color: var(--text-dark);
+  margin-bottom: 8px;
+}

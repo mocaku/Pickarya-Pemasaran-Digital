@@ -1,0 +1,225 @@
+/* Pickarya — shared marketplace visual system.
+   Scoped to the non-admin app; page layout overrides only home/profile/cart. */
+.pk-app-shell {
+  --pk-surface: #fff;
+  --pk-canvas: #f5f6f8;
+  --pk-border: #e2e5e9;
+  --pk-card-radius: 18px;
+  --pk-card-shadow: 0 3px 12px rgb(35 46 61 / 5%);
+  --pk-content-width: 1120px;
+  --pk-gutter: clamp(16px, 4vw, 32px);
+  --pk-space: 16px;
+  --pk-title-size: clamp(24px, 3vw, 30px);
+  --pk-body-size: 15px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--pk-canvas);
+  color: var(--text-dark);
+  font-family: "Inter Variable", sans-serif;
+}
+
+/* NAV: hover, focus, pressed and current page are separate states. */
+.pk-app-shell .pk-header { box-shadow: 0 2px 10px rgb(35 46 61 / 5%); border-bottom: 1px solid var(--pk-border); }
+.pk-app-shell .pk-header-logo { min-height: 44px; -webkit-tap-highlight-color: transparent; }
+.pk-app-shell .pk-brand-image { transition: filter 160ms ease, transform 120ms ease; }
+.pk-app-shell .pk-header-logo:focus-visible .pk-brand-image {
+  filter: brightness(0) saturate(100%) invert(43%) sepia(36%) saturate(1380%) hue-rotate(166deg) brightness(94%) contrast(89%);
+}
+.pk-app-shell .pk-header-logo:active .pk-brand-image { transform: scale(.96); }
+.pk-app-shell .pk-header .pk-icon-btn { transition: color 150ms, background-color 150ms, border-color 150ms, transform 120ms; }
+.pk-app-shell .pk-header .pk-icon-btn[aria-current="page"],
+.pk-app-shell .pk-header .pk-help-trigger[aria-expanded="true"] {
+  color: var(--blue-dark); background: var(--blue-soft); border-color: var(--blue-primary); box-shadow: none; transform: none;
+}
+.pk-app-shell .pk-header .pk-icon-btn:focus-visible { color: var(--blue-dark); background: var(--blue-soft); border-color: var(--blue-primary); }
+.pk-app-shell .pk-header .pk-icon-btn:active { transform: scale(.95); }
+@media (hover: hover) and (pointer: fine) {
+  .pk-app-shell .pk-header-logo:hover .pk-brand-image {
+    filter: brightness(0) saturate(100%) invert(43%) sepia(36%) saturate(1380%) hue-rotate(166deg) brightness(94%) contrast(89%);
+  }
+  .pk-app-shell .pk-header .pk-icon-btn:hover { background: var(--blue-soft); color: var(--blue-dark); border-color: var(--blue-primary); transform: none; box-shadow: none; }
+  .pk-app-shell .pk-header .pk-icon-btn:active { transform: scale(.95); }
+}
+@media (hover: none) {
+  .pk-app-shell .pk-header .pk-icon-btn:hover:not([aria-current="page"]):not([aria-expanded="true"]) { background: white; color: var(--text-dark); border-color: var(--pk-border); transform: none; box-shadow: none; }
+}
+
+/* One content grid, heading system, and card surface for main pages. */
+.pk-app-shell :is(.pk-marketplace-home, .pk-dashboard, .pk-cart) {
+  width: 100%; max-width: var(--pk-content-width); min-width: 0;
+  min-height: calc(100vh - var(--pk-header-height, 72px));
+  min-height: calc(100dvh - var(--pk-header-height, 72px));
+  margin-inline: auto; padding: 24px var(--pk-gutter) 56px;
+  font-size: var(--pk-body-size); line-height: 1.5;
+}
+.pk-app-shell .pk-mobile-search-row { max-width: var(--pk-content-width); margin-inline: auto; padding-inline: var(--pk-gutter); }
+.pk-app-shell .pk-page-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
+.pk-app-shell .pk-heading-main { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.pk-app-shell .pk-heading-main .pk-icon-btn, .pk-app-shell .pk-account-heading > div:last-child .pk-icon-btn { flex-shrink: 0; width: 44px; height: 44px; }
+.pk-app-shell .pk-page-heading .pk-page-title { margin: 0; font-size: var(--pk-title-size); font-weight: 750; line-height: 1.2; letter-spacing: -.035em; overflow-wrap: anywhere; }
+.pk-app-shell :is(.pk-marketplace-home, .pk-dashboard, .pk-cart) :is(.pk-card, .pk-order-card, .pk-dashboard-tabs, .pk-profile-content:not(.order-detail-open)) {
+  background: var(--pk-surface); border: 1px solid var(--pk-border); border-radius: var(--pk-card-radius); box-shadow: var(--pk-card-shadow);
+}
+/* Static cards must not jump or change color when the pointer crosses them. */
+.pk-app-shell :is(.pk-marketplace-home, .pk-dashboard, .pk-cart) :is(.pk-card:not(.pk-artist-card), .pk-order-card):hover {
+  transform: none; border-color: var(--pk-border); box-shadow: var(--pk-card-shadow);
+}
+.pk-app-shell :is(.pk-marketplace-home, .pk-dashboard, .pk-cart) .pk-btn { font-weight: 700; min-height: 44px; }
+.pk-app-shell :is(.pk-marketplace-home, .pk-dashboard, .pk-cart) .pk-btn-primary { background: var(--yellow-mustard); border-color: var(--yellow-dark); box-shadow: none; }
+.pk-app-shell :is(.pk-marketplace-home, .pk-dashboard, .pk-cart) .pk-btn-primary:hover:not(:disabled) { background: #f7d66b; box-shadow: none; transform: none; }
+.pk-app-shell :is(.pk-marketplace-home, .pk-dashboard, .pk-cart) .pk-btn:disabled { opacity: .55; transform: none; box-shadow: none; }
+.pk-app-shell :is(.pk-marketplace-home, .pk-dashboard, .pk-cart) :is(.pk-btn, .pk-icon-btn, .pk-dashboard-tabs button, .pk-order-filters button):focus-visible { outline: 2px solid var(--blue-primary); outline-offset: 2px; }
+.pk-app-shell :is(.pk-marketplace-home, .pk-dashboard, .pk-cart) .pk-section-title { font-size: 20px; font-weight: 750; line-height: 1.3; letter-spacing: -.025em; }
+.pk-app-shell :is(.pk-marketplace-home, .pk-dashboard, .pk-cart) .pk-section-title::after { display: none; }
+
+/* HOME: keep the marketplace hierarchy and counts; reduce decoration. */
+.pk-app-shell .pk-home-hero { gap: var(--pk-space); margin-bottom: 24px; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); }
+.pk-app-shell .pk-home-copy { background: #fff9e9; border: 1px solid #eee1b8; border-radius: var(--pk-card-radius); box-shadow: none; padding: clamp(20px, 3vw, 32px); }
+.pk-app-shell .pk-home-copy::after { display: none; }
+.pk-app-shell .pk-home-copy .pk-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .05em; height: 26px; }
+.pk-app-shell .pk-home-title { font-size: clamp(26px, 4vw, 38px); font-weight: 750; letter-spacing: -.04em; line-height: 1.2; margin: 12px 0 8px; }
+.pk-app-shell .pk-home-title span { color: var(--blue-dark); background: none; }
+.pk-app-shell .pk-home-desc { font-size: 14px; line-height: 1.6; color: #606773; }
+.pk-app-shell .pk-home-stats { gap: 10px; grid-template-columns: 1fr; }
+.pk-app-shell .pk-stat-card { min-width: 0; background: white; border: 1px solid var(--pk-border); border-radius: var(--pk-card-radius); box-shadow: var(--pk-card-shadow); padding: 14px 18px; }
+.pk-app-shell .pk-stat-value { font-size: 25px; font-weight: 750; color: var(--blue-dark); letter-spacing: -.03em; }
+.pk-app-shell .pk-stat-label { font-size: 13px; font-weight: 500; color: #606773; overflow-wrap: anywhere; }
+.pk-app-shell .pk-home-toolbar { flex-direction: row; align-items: center; margin: 0 0 16px; gap: 12px; }
+.pk-app-shell .pk-home-toolbar > div:first-child { min-width: 0; }
+.pk-app-shell .pk-toolbar-title { font-size: 20px; font-weight: 750; line-height: 1.25; letter-spacing: -.025em; }
+.pk-app-shell .pk-toolbar-subtitle { font-size: 13px; overflow-wrap: anywhere; }
+.pk-app-shell .pk-home-filter { position: relative; flex-shrink: 0; }
+.pk-app-shell .pk-filter-trigger { width: auto; padding-inline: 14px; }
+.pk-app-shell .pk-filter-selected { background: var(--blue-soft); border-color: var(--blue-primary); color: var(--blue-dark); }
+.pk-app-shell .pk-home-filter .pk-filter-panel { width: min(360px, calc(100vw - 40px)); min-width: 0; max-width: none; left: auto; right: 0 !important; padding: 18px; border-radius: var(--pk-card-radius); }
+.pk-app-shell .pk-filter-title { font-size: 18px; font-weight: 750; margin-bottom: 16px; }
+.pk-app-shell .pk-marketplace-home .pk-chip { font-weight: 600; }
+.pk-app-shell .pk-marketplace-home .pk-chip.active { background: var(--blue-soft); color: var(--blue-dark); border-color: #9fc3e3; }
+.pk-app-shell :is(.pk-marketplace-home, .pk-dashboard) .pk-artist-grid { gap: var(--pk-space); margin-top: 0; }
+.pk-app-shell :is(.pk-marketplace-home, .pk-dashboard) .pk-artist-card-media { background: #eef1f5; aspect-ratio: 16 / 10; height: auto; }
+.pk-app-shell :is(.pk-marketplace-home, .pk-dashboard) .pk-artist-card-body { padding: 16px; }
+.pk-app-shell :is(.pk-marketplace-home, .pk-dashboard) .pk-artist-name { font-size: 16px; font-weight: 750; }
+.pk-app-shell :is(.pk-marketplace-home, .pk-dashboard) .pk-artist-meta { flex-wrap: wrap; }
+.pk-app-shell :is(.pk-marketplace-home, .pk-dashboard) .pk-artist-meta > div { flex-basis: 100% !important; }
+.pk-app-shell :is(.pk-marketplace-home, .pk-dashboard) .pk-tag, .pk-app-shell :is(.pk-marketplace-home, .pk-dashboard) .pk-badge { font-weight: 650; }
+.pk-app-shell :is(.pk-marketplace-home, .pk-dashboard) .pk-artist-card:hover { border-color: #a9c7e3; transform: none; box-shadow: 0 6px 18px rgb(35 46 61 / 10%); }
+
+/* PROFILE: external page heading; account card and content use same spacing. */
+.pk-app-shell .pk-dashboard { align-content: start; gap: var(--pk-space); }
+.pk-app-shell .pk-account-section { display: grid; gap: var(--pk-space); min-width: 0; }
+.pk-app-shell .pk-account-card { padding: clamp(16px, 3vw, 24px); }
+.pk-app-shell .pk-account-summary { gap: 20px; }
+.pk-app-shell .pk-account-username { font-size: 16px; font-weight: 750; text-align: center; overflow-wrap: anywhere; }
+.pk-app-shell .pk-account-details { gap: 14px; }
+.pk-app-shell .pk-account-details dt { font-size: 12px; font-weight: 650; color: #606773; }
+.pk-app-shell .pk-account-details dd { font-size: 15px; font-weight: 600; }
+.pk-app-shell .pk-account-edit .pk-edit-title { font-size: 20px; font-weight: 750; }
+.pk-app-shell .pk-account-edit .pk-label { font-weight: 700; }
+.pk-app-shell .pk-account-heading button[aria-expanded="true"] { background: var(--blue-soft); border-color: var(--blue-primary); color: var(--blue-dark); }
+.pk-app-shell .pk-dashboard-tabs { padding: 6px; gap: 4px; }
+.pk-app-shell .pk-dashboard-tabs button { font-size: 14px; font-weight: 650; min-height: 56px; border: 1px solid transparent; border-radius: 12px; }
+.pk-app-shell .pk-dashboard-tabs button[aria-pressed="true"], .pk-app-shell .pk-order-filters button[aria-pressed="true"] { color: var(--blue-dark); background: var(--blue-soft); border-color: #bcd5eb; }
+.pk-app-shell .pk-order-filters button { min-height: 36px; border: 1px solid var(--pk-border); font-size: 13px; font-weight: 600; }
+.pk-app-shell .pk-profile-content:not(.order-detail-open) { padding: clamp(16px, 3vw, 24px); }
+.pk-app-shell .pk-profile-content .pk-artist-grid { margin-top: 0; }
+
+/* CART: same card surface, selected state, typography and action hierarchy. */
+.pk-app-shell .pk-cart { display: grid; align-content: start; gap: var(--pk-space); }
+.pk-app-shell .pk-cart-count { color: #606773; font-size: 13px; font-weight: 600; flex-shrink: 0; }
+.pk-app-shell .pk-cart-item, .pk-app-shell .pk-cart-empty { margin: 0; padding: clamp(16px, 3vw, 24px); }
+.pk-app-shell .pk-cart .pk-cart-item[data-selected="true"],
+.pk-app-shell .pk-cart .pk-cart-item[data-selected="true"]:hover { border-color: var(--blue-primary); }
+.pk-app-shell .pk-cart-item label { display: flex; flex-wrap: nowrap; align-items: flex-start; gap: 12px; cursor: pointer; }
+.pk-app-shell .pk-cart-item input[type="checkbox"] { accent-color: var(--blue-primary); flex-shrink: 0; margin-top: 3px; }
+.pk-app-shell .pk-cart-item-title { display: grid; gap: 3px; min-width: 0; overflow-wrap: anywhere; }
+.pk-app-shell .pk-cart-item-title strong { font-size: 16px; font-weight: 750; }
+.pk-app-shell .pk-cart-item-title > span, .pk-app-shell .pk-cart-item-meta, .pk-app-shell .pk-cart-item small { font-size: 13px; color: #606773; }
+.pk-app-shell .pk-cart-actions { border-top: 1px solid var(--pk-border); padding-top: 6px; }
+.pk-app-shell .pk-cart-empty { justify-items: center; text-align: center; gap: 12px; padding-block: 36px; }
+.pk-app-shell .pk-cart-empty h2 { font-size: 20px; font-weight: 750; }
+.pk-app-shell .pk-cart-empty .pk-page-subtitle { max-width: 460px; font-size: 14px; margin: 0; line-height: 1.6; }
+.pk-app-shell .pk-cart-empty .pk-btn { width: auto; }
+.pk-app-shell :is(.pk-marketplace-home, .pk-dashboard, .pk-cart) .pk-empty-icon { display: grid; place-items: center; width: 56px; height: 56px; margin: 0 auto 8px; border-radius: 50%; background: var(--blue-soft); color: var(--blue-dark); font-size: 26px; opacity: 1; }
+.pk-app-shell :is(.pk-marketplace-home, .pk-dashboard) .pk-empty { padding: 36px 16px; }
+.pk-app-shell .pk-empty-mini { min-height: 120px; border: 1px dashed #d9dfe5; border-radius: 14px; font-size: 14px; font-weight: 500; background: var(--pk-canvas); }
+.pk-app-shell .pk-empty-text { font-size: 15px; font-weight: 600; }
+
+@media (min-width: 769px) {
+  .pk-app-shell .pk-account-summary { grid-template-columns: minmax(140px, 200px) minmax(0, 1fr); align-items: start; }
+  .pk-app-shell .pk-account-details { border-top: 0; padding-top: 0; padding-left: 24px; border-left: 1px solid var(--pk-border); }
+}
+@media (max-width: 900px) {
+  .pk-app-shell .pk-home-hero { grid-template-columns: minmax(0, 1fr); }
+  .pk-app-shell .pk-home-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .pk-app-shell .pk-stat-card { padding: 12px; }
+}
+@media (max-width: 640px) {
+  .pk-app-shell :is(.pk-marketplace-home, .pk-dashboard, .pk-cart) { padding-top: 16px; }
+  .pk-app-shell .pk-home-hero { margin-bottom: 20px; gap: 12px; }
+  .pk-app-shell .pk-home-stats { gap: 8px; }
+  .pk-app-shell .pk-stat-card { padding: 10px 8px; border-radius: 14px; }
+  .pk-app-shell .pk-stat-value { font-size: 22px; }
+  .pk-app-shell .pk-stat-label { font-size: 11px; line-height: 1.35; }
+  .pk-app-shell .pk-toolbar-title { font-size: 18px; }
+  .pk-app-shell :is(.pk-marketplace-home, .pk-dashboard) .pk-artist-grid { grid-template-columns: minmax(0, 1fr); }
+  .pk-app-shell .pk-dashboard-tabs button { font-size: 12px; overflow-wrap: anywhere; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pk-app-shell .pk-brand-image, .pk-app-shell .pk-header .pk-icon-btn { transition: none; }
+  .pk-app-shell .pk-header-logo:active .pk-brand-image, .pk-app-shell .pk-header .pk-icon-btn:active { transform: none; }
+}
+
+/* Keep the user's selection visible even on static-card hover. */
+.pk-app-shell .pk-cart .pk-card.pk-cart-item[data-selected="true"]:hover { border-color: var(--blue-primary); }
+
+/* CART — fixed checkout, only while there are briefs in the cart. */
+.pk-app-shell .pk-cart[data-has-items="true"] {
+  padding-bottom: calc(var(--pk-checkout-height, 88px) + 24px);
+}
+.pk-app-shell .pk-cart-checkout {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 90; /* below header and modal overlays */
+  background: var(--pk-surface, #fff);
+  border-top: 1px solid var(--pk-border, #e2e5e9);
+  box-shadow: 0 -4px 18px rgb(35 46 61 / 8%);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.pk-app-shell .pk-cart-checkout-inner {
+  width: 100%;
+  max-width: var(--pk-content-width, 1120px);
+  margin-inline: auto;
+  padding: 12px var(--pk-gutter, 16px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.pk-app-shell .pk-cart-checkout-count {
+  min-width: 0;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--text-dark, #333);
+  overflow-wrap: anywhere;
+}
+.pk-app-shell .pk-cart-checkout-count strong {
+  font-weight: 750;
+}
+.pk-app-shell .pk-cart .pk-cart-checkout .pk-btn {
+  flex: 0 1 220px;
+  width: auto;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 16px;
+  white-space: normal;
+  line-height: 1.25;
+  text-align: center;
+}
+@media (max-width: 640px) {
+  .pk-app-shell .pk-cart-checkout-inner { gap: 10px; }
+  .pk-app-shell .pk-cart-checkout-count { flex: 1 1 0; }
+  .pk-app-shell .pk-cart .pk-cart-checkout .pk-btn { flex: 0 1 56%; }
+}

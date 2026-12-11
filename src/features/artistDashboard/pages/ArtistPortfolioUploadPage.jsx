@@ -1,292 +1,279 @@
-import { useState } from "react"
-import { FiImage, FiArrowLeft } from "react-icons/fi"
- 
-// ✅ delay dan uploadImageToCloudinary sejajar, keduanya di luar component
-const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms))
- 
-const uploadImageToCloudinary = async (file) => {
-  const CLOUD_NAME = "dbno33age"
-  const UPLOAD_PRESET = "pickarya_portofolio"
- 
-  const formData = new FormData()
-  formData.append("file", file)
-  formData.append("upload_preset", UPLOAD_PRESET)
- 
-  const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`, {
-    method: "POST",
-    body: formData,
-  })
- 
-  const data = await res.json()
- 
-  if (data.error) {
-    throw new Error("Gagal upload gambar ke server")
+import { useEffect, useRef, useState } from "react"
+
+async function uploadImage(file) {
+  const body = new FormData()
+  body.append("file", file)
+  body.append("upload_preset", "pickarya_portofolio")
+
+  const response = await fetch(
+    "https://api.cloudinary.com/v1_1/dbno33age/image/upload",
+    { method: "POST", body },
+  )
+
+  const data = await response.json()
+
+  if (!response.ok || !data.secure_url) {
+    throw new Error(`Gagal mengunggah ${file.name}. Coba lagi.`)
   }
- 
+
   return data.secure_url
 }
- 
-function ArtistPortfolioUploadPage({
-  initialPortfolio = null,
-  onUploadPortfolio = () => {},
-  setCurrentPage = () => {},
+
+export default function ArtistPortfolioUploadPage({
+  initialPortfolio,
+  onUploadPortfolio,
+  setCurrentPage,
 }) {
-  const isEditMode = Boolean(initialPortfolio)
- 
-  const [title, setTitle] = useState(initialPortfolio?.title || "")
-  const [durationMin, setDurationMin] = useState(initialPortfolio?.durationMin || "1")
-  const [durationMax, setDurationMax] = useState(initialPortfolio?.durationMax || "2")
-  const [selectedFiles, setSelectedFiles] = useState([])
-  const [previewUrls, setPreviewUrls] = useState([])
-  const [errorMessage, setErrorMessage] = useState("")
-  const [isUploading, setIsUploading] = useState(false)
-  const [uploadProgress, setUploadProgress] = useState(0)
- 
-  const handleFilesChange = (event) => {
-    const files = Array.from(event.target.files || [])
- 
-    const validFiles = files.filter((file) => {
-      const isImage = file.type.startsWith("image/")
-      const isUnder10Mb = file.size <= 10 * 1024 * 1024
-      return isImage && isUnder10Mb
-    })
- 
-    if (validFiles.length !== files.length) {
-      setErrorMessage("Beberapa file tidak bisa dipakai. Pastikan semua file berupa gambar dan maksimal 10 MB.")
-    } else {
-      setErrorMessage("")
-    }
- 
-    const previews = validFiles.map((file) => URL.createObjectURL(file))
-    setSelectedFiles(validFiles)
-    setPreviewUrls(previews)
-  }
- 
-  const handleDurationChange = (value, setter) => {
-    const onlyNumber = value.replace(/\D/g, "")
-    if (onlyNumber === "") {
-      setter("")
-      return
-    }
-    const safeNumber = Math.max(1, Number(onlyNumber))
-    setter(String(safeNumber))
-  }
- 
-  const handleBack = () => {
-    setCurrentPage("profile")
-  }
- 
-  const handleSubmit = async () => {
-    const minDuration = Number(durationMin)
-    const maxDuration = Number(durationMax)
-    const existingPages = initialPortfolio?.pages || []
- 
-    if (!title || !durationMin || !durationMax) {
-      setErrorMessage("Lengkapi judul dan durasi portofolio terlebih dahulu.")
-      return
-    }
- 
-    if (!isEditMode && selectedFiles.length === 0) {
-      setErrorMessage("Pilih gambar portofolio terlebih dahulu.")
-      return
-    }
- 
-    if (isEditMode && existingPages.length === 0 && selectedFiles.length === 0) {
-      setErrorMessage("Pilih gambar portofolio terlebih dahulu.")
-      return
-    }
- 
-    if (minDuration < 1 || maxDuration < 1) {
-      setErrorMessage("Durasi minimal adalah 1 hari.")
-      return
-    }
- 
-    if (minDuration > maxDuration) {
-      setErrorMessage("Durasi awal tidak boleh lebih besar dari durasi akhir.")
-      return
-    }
- 
-    setIsUploading(true)
-    setUploadProgress(0)
- 
-    try {
-      const uploadedUrls = []
- 
-      for (let i = 0; i < selectedFiles.length; i++) {
-        const url = await uploadImageToCloudinary(selectedFiles[i])
-        uploadedUrls.push(url)
-        setUploadProgress(Math.round(((i + 1) / selectedFiles.length) * 100))
- 
-        // ✅ jeda 500ms antar upload biar tidak kena rate limit
-        if (i < selectedFiles.length - 1) {
-          await delay(500)
-        }
+  const [pages, setPages] = useState(() =>
+    (initialPortfolio?.pages || []).map(page => ({
+      ...page,
+      id: page.id || page._id || crypto.randomUUID(),
+    })),
+  )
+
+  const [min, setMin] = useState(initialPortfolio?.durationMin || "1")
+  const [max, setMax] = useState(initialPortfolio?.durationMax || "2")
+  const [error, setError] = useState("")
+  const [busy, setBusy] = useState(false)
+  const [preview, setPreview] = useState(null)
+
+  const picker = useRef(null)
+  const dialog = useRef(null)
+  const urls = useRef(new Set())
+  const uploaded = useRef(new Map())
+
+  useEffect(() => {
+    const owned = urls.current
+    return () => owned.forEach(url => URL.revokeObjectURL(url))
+  }, [])
+
+  function addImages(event) {
+    const files = Array.from(event.target.files)
+    event.target.value = ""
+    if (!files.length) return
+
+    const added = []
+    const rejected = []
+
+    for (const file of files) {
+      if (!file.type.startsWith("image/") || file.size > 10 * 1024 * 1024) {
+        rejected.push(file.name)
+        continue
       }
- 
-      const newPages = selectedFiles.map((file, index) => ({
-        id: `page-${Date.now()}-${existingPages.length + index + 1}`,
-        pageNumber: existingPages.length + index + 1,
+
+      const imageUrl = URL.createObjectURL(file)
+      urls.current.add(imageUrl)
+
+      added.push({
+        id: crypto.randomUUID(),
         fileName: file.name,
-        imageUrl: uploadedUrls[index],
-      }))
- 
-      const updatedPortfolio = {
-        id: initialPortfolio?.id || `portfolio-${Date.now()}`,
-        title,
-        durationMin,
-        durationMax,
-        pages: [...existingPages, ...newPages],
-        products: initialPortfolio?.products || [],
-      }
- 
-      onUploadPortfolio(updatedPortfolio)
-    } catch (err) {
-      console.error("Upload error:", err)
-      setErrorMessage("Gagal mengupload gambar. Coba lagi.")
-    } finally {
-      setIsUploading(false)
-      setUploadProgress(0)
+        imageUrl,
+        file,
+      })
     }
-  } // ✅ kurung tutup handleSubmit
- 
+
+    setPages(current => [...current, ...added])
+    setError(
+      rejected.length
+        ? `File berikut harus berupa gambar dengan ukuran maksimal 10 MB: ${rejected.join(", ")}.`
+        : "",
+    )
+  }
+
+  function removeImage(page) {
+    if (urls.current.delete(page.imageUrl)) {
+      URL.revokeObjectURL(page.imageUrl)
+    }
+
+    uploaded.current.delete(page.id)
+    setPages(current => current.filter(item => item.id !== page.id))
+    setError("")
+  }
+
+  async function savePortfolio(event) {
+    event.preventDefault()
+    if (busy) return
+
+    if (!pages.length) {
+      setError("Tambahkan gambar sampul terlebih dahulu.")
+      return
+    }
+
+    const validDays = [min, max].every(
+      n => Number.isSafeInteger(Number(n)) && Number(n) > 0,
+    )
+
+    if (!validDays || Number(max) < Number(min)) {
+      setError("Periksa estimasi pengerjaan. Durasi akhir harus sama atau lebih lama dari durasi awal.")
+      return
+    }
+
+    setBusy(true)
+    setError("")
+
+    try {
+      const saved = []
+
+      for (const page of pages) {
+        let imageUrl = page.imageUrl
+
+        if (page.file) {
+          imageUrl = uploaded.current.get(page.id) || await uploadImage(page.file)
+          uploaded.current.set(page.id, imageUrl)
+        }
+
+        saved.push({
+          id: page.id,
+          pageNumber: saved.length + 1,
+          fileName: page.fileName,
+          imageUrl,
+        })
+      }
+
+      await onUploadPortfolio({
+        ...initialPortfolio,
+        id: initialPortfolio?.id || crypto.randomUUID(),
+        title: initialPortfolio?.title || "Portofolio",
+        durationMin: String(min),
+        durationMax: String(max),
+        pages: saved,
+        products: initialPortfolio?.products || [],
+      })
+    } catch (err) {
+      setError(err.message || "Portofolio gagal disimpan. Coba lagi.")
+    } finally {
+      setBusy(false)
+    }
+  }
+
   return (
-    <div className="pk-page">
-      <button
-        onClick={handleBack}
-        className="pk-btn pk-btn-ghost"
-      >
-        <FiArrowLeft />
-        Kembali
-      </button>
- 
-      <h1 className="pk-page-title text-center mt-4">
-        {isEditMode ? "Edit Portofolio" : "Upload Portofolio"}
-      </h1>
- 
-      <div className="pk-upload-layout">
-        <label className="pk-upload-zone">
-          <FiImage className="text-[90px]" />
- 
-          <p className="text-[22px] mt-6">
-            {isEditMode ? "Tambah gambar di sini" : "Upload gambar di sini"}
-          </p>
-          <p className="text-[18px] mt-1">Bisa pilih banyak gambar</p>
-          <p className="text-[18px]">Maksimal 10 MB per gambar</p>
- 
-          <input
-            type="file"
-            accept="image/*"
-            multiple
-            onChange={handleFilesChange}
-            className="hidden"
-          />
-        </label>
- 
-        <div className="flex-1">
-          <p className="text-[20px]">Judul</p>
- 
-          <input
-            value={title}
-            onChange={(event) => setTitle(event.target.value)}
-            placeholder="Masukkan judul"
-            className="pk-input mt-2"
-          />
- 
-          <p className="text-[20px] mt-7">Estimasi durasi pembuatan</p>
- 
-          <div className="flex items-center gap-4 mt-2">
-            <input
-              value={durationMin}
-              onChange={(event) =>
-                handleDurationChange(event.target.value, setDurationMin)
-              }
-              inputMode="numeric"
-              className="pk-input text-center" style={{ width: 96 }}
-            />
- 
-            <span className="text-[20px]">-</span>
- 
-            <input
-              value={durationMax}
-              onChange={(event) =>
-                handleDurationChange(event.target.value, setDurationMax)
-              }
-              inputMode="numeric"
-              className="pk-input text-center" style={{ width: 96 }}
-            />
- 
-            <span className="text-[20px]">hari</span>
-          </div>
- 
-          {isEditMode && initialPortfolio?.pages?.length > 0 && (
-            <div className="mt-7">
-              <p className="text-[18px]">
-                Portofolio saat ini: {initialPortfolio.pages.length} halaman
-              </p>
-            </div>
-          )}
- 
-          {selectedFiles.length > 0 && (
-            <div className="mt-7">
-              <p className="text-[18px]">
-                {selectedFiles.length} gambar dipilih
-              </p>
- 
-              <div className="flex gap-3 mt-3 overflow-x-auto max-w-[650px] pb-2">
-                {previewUrls.map((url, index) => (
-                  <div
-                    key={index}
-                    className="w-[90px] h-[70px] border border-black rounded-[10px] overflow-hidden shrink-0"
-                  >
-                    <img
-                      src={url}
-                      alt={`preview-${index}`}
-                      className="w-full h-full object-contain"
-                    />
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
- 
-          {isUploading && (
-            <div className="mt-5">
-              <p className="text-[16px] text-gray-600">
-                Mengupload gambar... {uploadProgress}%
-              </p>
-              <div className="w-full h-[8px] bg-gray-200 rounded-full mt-2">
-                <div
-                  className="h-full rounded-full transition-all"
-                  style={{ width: `${uploadProgress}%`, background: "var(--yellow-mustard)" }}
-                />
-              </div>
-            </div>
-          )}
- 
-          {errorMessage && (
-            <p className="text-[#FD0707] text-[16px] mt-5">
-              {errorMessage}
-            </p>
-          )}
-        </div>
-      </div>
-
-      <p className="w-[412px] text-center text-[#FD0707] text-[16px] mt-3">
-        *Pastikan menambahkan watermark pada portofolio
-      </p>
-
-      <div className="flex justify-end mt-[30px]">
+    <main className="pk-page porto-editor">
+      <header>
         <button
-          onClick={handleSubmit}
-          disabled={isUploading}
-          className={`pk-btn ${isUploading ? "pk-btn-ghost" : "pk-btn-primary"}`} style={{ minWidth: 140 }}
+          type="button"
+          className="pk-icon-btn"
+          aria-label="Kembali ke dashboard"
+          disabled={busy}
+          onClick={() => setCurrentPage("profile")}
         >
-          {isUploading ? `${uploadProgress}%` : isEditMode ? "Simpan" : "Upload"}
+          ←
         </button>
-      </div>
-    </div>
+        <h1 className="pk-page-title">Portofolio saya</h1>
+      </header>
+
+      <form className="pk-card" onSubmit={savePortfolio}>
+        <h2>Gambar portofolio</h2>
+
+        <p>
+          Gambar pertama menjadi sampul. Setelah itu, gunakan satu slide untuk
+          setiap jenis jasa. Tampilkan contoh karya, harga, dan satuan
+          pemesanannya. Misalnya, poster Rp10.000 per halaman, animasi per
+          detik atau menit, dan presentasi per slide.
+        </p>
+
+        <p className="porto-note">
+          Beri watermark pada contoh karya sebelum mengunggahnya.
+        </p>
+
+        <input
+          ref={picker}
+          hidden
+          type="file"
+          accept="image/*"
+          multiple
+          onChange={addImages}
+        />
+
+        <div>
+          <button
+            type="button"
+            className="pk-btn pk-btn-outline"
+            disabled={busy}
+            onClick={() => picker.current.click()}
+          >
+            {pages.length ? "+ Tambah gambar lagi" : "+ Pilih gambar"}
+          </button>
+          <small>Maksimal 10 MB per gambar</small>
+        </div>
+
+        <div className="project-grid">
+          {pages.map((page, index) => (
+            <div key={page.id} className="project-tile">
+              <button
+                type="button"
+                className="project-thumb"
+                aria-label={`Lihat gambar ${index + 1}`}
+                onClick={() => {
+                  setPreview(page)
+                  dialog.current.showModal()
+                }}
+              >
+                <img src={page.imageUrl} alt={page.fileName || "Contoh karya"} />
+              </button>
+
+              <button
+                type="button"
+                className="project-remove"
+                aria-label={`Hapus gambar ${index + 1}`}
+                disabled={busy}
+                onClick={() => removeImage(page)}
+              >
+                ×
+              </button>
+
+              <small>{index === 0 ? "Sampul" : `Slide ${index + 1}`}</small>
+            </div>
+          ))}
+        </div>
+
+        <fieldset>
+          <legend>Estimasi pengerjaan (hari)</legend>
+          <div className="porto-days">
+            {[
+              ["Dari", min, setMin],
+              ["Sampai", max, setMax],
+            ].map(([label, value, setValue]) => (
+              <label key={label}>
+                {label}
+                <input
+                  className="pk-input"
+                  type="number"
+                  min="1"
+                  step="1"
+                  required
+                  disabled={busy}
+                  value={value}
+                  onChange={event => setValue(event.target.value)}
+                />
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
+        {error && <p role="alert">{error}</p>}
+
+        <button className="pk-btn pk-btn-primary" disabled={busy}>
+          {busy ? "Menyimpan…" : "Simpan portofolio"}
+        </button>
+      </form>
+
+      <dialog
+        ref={dialog}
+        className="project-preview"
+        aria-label="Pratinjau portofolio"
+        onClose={() => setPreview(null)}
+      >
+        {preview && (
+          <img src={preview.imageUrl} alt={preview.fileName || "Contoh karya"} />
+        )}
+        <button
+          type="button"
+          className="pk-btn pk-btn-outline"
+          onClick={() => dialog.current.close()}
+        >
+          Tutup
+        </button>
+      </dialog>
+    </main>
   )
 }
-
-
-export default ArtistPortfolioUploadPage

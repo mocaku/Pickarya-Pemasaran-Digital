@@ -1,0 +1,12 @@
+.pk-field-hint { display: flex; align-items: flex-start; gap: 6px; margin: 7px 0 0; font-size: 12px; line-height: 1.5; font-weight: 400; color: var(--gray-text); text-align: left; }
+.pk-field-hint svg { flex-shrink: 0; margin-top: 2px; color: var(--blue-primary); }
+.pk-field-hint span { min-width: 0; overflow-wrap: anywhere; }
+
+.pk-field-error { font-size: 13px; color: #b42318; margin: 6px 0 0; line-height: 1.45; overflow-wrap: anywhere; }
+.pk-input[aria-invalid="true"], .pk-input.pk-phone-invalid { border-color: #b42318; }
+.pk-phone-control.pk-input { display: flex; align-items: center; gap: 12px; padding: 0 14px; min-width: 0; }
+.pk-phone-prefix { flex: 0 0 auto; border-right: 1px solid var(--gray-border); padding-right: 12px; font-weight: 650; color: var(--text-dark); font-size: 15px; }
+.pk-phone-control input { min-width: 0; width: 100%; flex: 1; height: 100%; border: 0; background: transparent; outline: none; color: var(--text-dark); font-size: 15px; }
+.pk-phone-control input::placeholder { color: var(--gray-placeholder); }
+.pk-phone-control:focus-within { border-color: var(--blue-primary); box-shadow: 0 0 0 4px rgba(52,118,178,.10); }
+.pk-phone-control.pk-phone-invalid:focus-within { border-color: #b42318; box-shadow: 0 0 0 3px rgba(180,35,24,.10); }

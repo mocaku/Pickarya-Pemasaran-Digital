@@ -34,6 +34,7 @@ export const uploadPortfolio = async (artistId, portfolioData) => {
     },
     body: JSON.stringify(portfolioData)
   });
+  if (!res.ok) throw new Error("Portofolio belum tersimpan. Coba lagi.")
   return res.json();
 };
 
@@ -45,6 +46,7 @@ export const publishPortfolio = async (artistId) => {
       'Authorization': `Bearer ${getToken()}`
     }
   });
+  if (!res.ok) throw new Error("Publikasi gagal. Coba lagi.")
   return res.json();
 };
 
