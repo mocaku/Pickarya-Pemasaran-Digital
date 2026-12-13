@@ -84,5 +84,9 @@ export const updateProfilePhoto = async (artistId, profilePhotoUrl) => {
     body: JSON.stringify({ profilePhotoUrl })
   });
 
+  if (!res.ok) {
+    const error = await res.json().catch(() => ({}));
+    throw new Error(error.message || "Foto profil gagal disimpan di server.");
+  }
   return res.json();
 };

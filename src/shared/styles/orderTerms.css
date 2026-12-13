@@ -1,0 +1,52 @@
+/* Text links never inherit filled timeline button effects. Keep keyboard focus visible. */
+.pk-app-shell :is(button,a):is(.pk-order-link,.pk-text-link,.pk-password-help),
+.pk-app-shell :is(button,a):is(.pk-order-link,.pk-text-link,.pk-password-help):is(:hover,:active,:focus-visible) {
+  background: transparent !important; background-image: none !important; box-shadow: none !important;
+  border: 0 !important; border-radius: 0 !important; transform: none !important; scale: 1 !important;
+  filter: none !important; color: #3476b2 !important; text-decoration: underline !important;
+  text-underline-offset: 3px; text-decoration-thickness: 1px !important;
+  transition: color 150ms ease !important;
+}
+.pk-app-shell :is(button,a):is(.pk-order-link,.pk-text-link,.pk-password-help):is(:hover,:active) { color: #173d63 !important; }
+.pk-app-shell .pk-timeline-content button.pk-order-link { padding: 4px 0 !important; min-height: 32px !important; }
+.pk-app-shell :is(button,a):is(.pk-order-link,.pk-text-link,.pk-password-help):focus-visible { outline: 2px solid #3476b2; outline-offset: 3px; }
+.pk-app-shell .pk-date-input { width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; }
+.pk-terms-hint { color: #65717e; font-size: 13px; line-height: 1.45; margin-top: 7px; overflow-wrap: anywhere; }
+.pk-terms-unavailable { color: #a33f38; font-size: 13px; }
+.pk-terms-offer { border-top: 1px solid #c9c4bc; margin-top: 10px; padding-top: 12px; display:grid; gap:6px; font-size: 14px; overflow-wrap: anywhere; }
+.pk-terms-offer span { white-space: pre-wrap; }
+.pk-order-dialog .pk-terms-textarea { width:100%; min-height:90px; margin:6px 0; resize:vertical; }
+.pk-terms-confirm-fields { min-width:0; border:0; padding:0; margin:12px 0 0; }
+.pk-app-shell .pk-availability-card { padding:16px 20px; display:flex; flex-wrap:wrap; align-items:center; gap:12px; justify-content:space-between; margin-bottom:16px; }
+.pk-availability-card > div { flex:1; min-width:0; }
+.pk-availability-card h2 { font-size:16px; font-weight:750; margin:0 0 4px; }
+.pk-availability-card p { font-size:14px; margin:0 0 4px; }
+.pk-availability-card small { font-size:12px; color:#65717e; }
+.pk-app-shell .pk-availability-switch { flex:none; position:relative; width:48px; height:28px; border:1px solid #8d8b85; border-radius:99px; background:#b4b3ae; padding:0; cursor:pointer; }
+.pk-app-shell .pk-availability-switch[aria-checked="true"] { background:#3476b2; border-color:#3476b2; }
+.pk-availability-switch span { position:absolute; left:3px; top:3px; width:20px; height:20px; border-radius:50%; background:#fff; transition:transform .15s ease; }
+.pk-availability-switch[aria-checked="true"] span { transform:translateX(20px); }
+.pk-availability-label { display:flex; align-items:center; gap:6px; font-size:12px; font-weight:700; margin:5px 0 10px; line-height:1.3; }
+.pk-availability-label span { flex:none; width:7px; height:7px; border-radius:50%; background:currentColor; }
+.pk-availability-label.is-open { color:#3c7748; }
+.pk-availability-label.is-closed { color:#965444; }
+.pk-filter-extra-label { font-size:12px; font-weight:900; text-transform:uppercase; color:var(--gray-text); letter-spacing:.08em; margin-bottom:10px; }
+.pk-filter-extra { display:flex; flex-wrap:wrap; gap:8px; }
+.pk-filter-extra + .pk-terms-hint { margin-bottom:14px; }
+@media (max-width:480px) { .pk-app-shell .pk-availability-card { padding:14px; } .pk-availability-card h2 { font-size:15px; } }
+
+/* Profile: keep the same input geometry, but make immutable email unmistakable. */
+.pk-app-shell .pk-account-edit .pk-email-readonly-wrap { position:relative; min-width:0; }
+.pk-app-shell .pk-account-edit .pk-input.pk-email-readonly {
+  width:100%; min-width:0; box-sizing:border-box; padding-inline-end:46px;
+  background:#f0efed; color:#64615e; cursor:text; box-shadow:none;
+}
+.pk-app-shell .pk-account-edit .pk-email-readonly:focus { outline:2px solid #3476b2; outline-offset:2px; box-shadow:none; }
+.pk-app-shell .pk-account-edit .pk-email-lock {
+  position:absolute; right:16px; top:50%; transform:translateY(-50%); color:#77736e; pointer-events:none;
+}
+/* Reuse the marketplace availability indicator in the artist dashboard. */
+.pk-availability-card .pk-availability-label { gap:8px; font-size:14px; font-weight:700; margin:0 0 6px; }
+.pk-availability-card .pk-availability-label span { width:9px; height:9px; }
+.pk-availability-label.is-unknown { color:#65717e; }
+.pk-availability-card .pk-availability-label.is-closed { color:#b44345; }

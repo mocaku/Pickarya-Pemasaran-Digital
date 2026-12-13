@@ -1,0 +1,140 @@
+/* Rev 05 — playful branding, scoped to the non-admin app. External fonts have local fallbacks. */
+@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;500;600;700;800;900&display=swap');
+
+.pk-app-shell {
+  --pk-display-font: "Fredoka", "Arial Rounded MT Bold", "Trebuchet MS", "Inter Variable", sans-serif;
+  --pk-reading-font: "Nunito", "Inter Variable", sans-serif;
+  --pk-canvas: #faf8f5;
+  --pk-border: #e7e1dc;
+  --pk-card-radius: 20px;
+  font-family: var(--pk-reading-font);
+}
+.pk-app-shell :is(h1, h2, h3, .pk-page-title, .pk-section-title, .pk-toolbar-title, .pk-edit-title) {
+  font-family: var(--pk-display-font);
+  font-weight: 600;
+  letter-spacing: -.01em;
+}
+.pk-app-shell :is(.pk-artist-name, .pk-account-username, .pk-cart-item-title strong) {
+  font-family: var(--pk-display-font);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.pk-app-shell .pk-page-heading .pk-page-title,
+.pk-app-shell .pk-account-edit .pk-edit-title,
+.pk-app-shell :is(.pk-marketplace-home, .pk-dashboard, .pk-cart) .pk-section-title,
+.pk-app-shell .pk-toolbar-title { font-weight: 600; letter-spacing: 0; }
+.pk-app-shell .pk-btn { letter-spacing: 0; }
+
+/* Marketplace hero — a compact invitation instead of a dashboard of numbers. */
+.pk-app-shell .pk-home-hero.pk-pika-hero {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, .8fr);
+  align-items: center;
+  gap: clamp(8px, 2vw, 24px);
+  margin-bottom: 24px;
+  padding: clamp(22px, 4vw, 42px);
+  background: linear-gradient(120deg,#fff4c7 0%,#ffefd9 52%,#f9e5f6 100%);
+  border: 1px solid #f1dcad;
+  border-radius: 26px;
+  overflow: hidden;
+}
+.pk-app-shell .pk-pika-hero .pk-home-copy { padding: 0; background: transparent; border: 0; border-radius: 0; overflow: visible; }
+.pk-app-shell .pk-pika-kicker { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 800; color: #79541a; }
+.pk-app-shell .pk-pika-hero .pk-home-title { font-family: var(--pk-display-font); font-size: clamp(36px, 5.3vw, 62px); font-weight: 600; letter-spacing: -.015em; line-height: .99; margin: 10px 0 12px; }
+.pk-app-shell .pk-pika-hero .pk-home-title span { color: #255a94; background: none; }
+.pk-app-shell .pk-pika-hero .pk-home-desc { font-size: clamp(14px, 1.6vw, 17px); line-height: 1.45; max-width: 470px; color: #51484a; }
+.pk-app-shell .pk-pika-hero .pk-pika-cta { width: auto; max-width: 100%; margin-top: 16px; min-height: 44px; padding-inline: 17px; font-weight: 800; }
+.pk-app-shell .pk-pika-hero-art { position: relative; min-width: 0; display: grid; place-items: center; }
+.pk-app-shell .pk-pika { display: block; max-width: 100%; height: auto; object-fit: contain; mix-blend-mode: multiply; user-select: none; pointer-events: none; }
+.pk-app-shell .pk-pika-hero-art .pk-pika { width: min(100%, 310px); }
+.pk-app-shell .pk-pika-spark { position: absolute; color: #b76c16; font-size: clamp(18px, 3vw, 35px); line-height: 1; }
+.pk-app-shell .pk-pika-spark-one { top: 7%; left: 4%; }
+.pk-app-shell .pk-pika-spark-two { bottom: 12%; right: 1%; color: #8e54aa; }
+.pk-app-shell .pk-home-toolbar { scroll-margin-top: 12px; }
+.pk-app-shell .pk-home-toolbar:focus { outline: none; }
+.pk-app-shell .pk-home-toolbar:focus-visible { outline: 2px solid var(--blue-primary); outline-offset: 5px; border-radius: 8px; }
+.pk-app-shell .pk-pika-empty { width: 100px; height: auto; margin: 0 auto 8px; }
+.pk-app-shell .pk-pika-empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; padding: 20px 14px; }
+.pk-app-shell .pk-empty .pk-pika-empty + p { margin-bottom: 12px; }
+.pk-app-shell .pk-pika-help-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #fff8e7; border-radius: 12px; padding: 8px 10px; margin-bottom: 4px; }
+.pk-app-shell .pk-pika-help-heading h2 { padding: 0; font-size: 18px; font-weight: 600; }
+.pk-app-shell .pk-pika-help-heading p { font-size: 12px; color: #61594e; }
+.pk-app-shell .pk-pika-help-heading img { width: 58px; flex: 0 0 58px; }
+
+/* Real interactive elements — keyboard, mouse and touch. Scale is independent of existing transform rules. */
+.pk-app-shell :where(button, a[href], [role="button"], input[type="checkbox"], input[type="radio"]) {
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease, box-shadow 160ms ease, filter 150ms ease, scale 100ms ease;
+}
+.pk-app-shell :is(button:not(:disabled), a[href], [role="button"], input[type="checkbox"], input[type="radio"]):focus-visible { outline: 2px solid var(--blue-primary); outline-offset: 3px; }
+.pk-app-shell button:disabled { cursor: not-allowed; scale: 1; }
+@media (hover: hover) and (pointer: fine) {
+  .pk-app-shell button:not(:disabled):not(.pk-artist-open):not(.pk-header-logo):hover { filter: brightness(.94); }
+  .pk-app-shell :is(.pk-dashboard-tabs button, .pk-order-filters button):not(:disabled):not([aria-pressed="true"]):hover { background: #f0f6fd; color: var(--blue-dark); border-color: #c4d9ee; }
+  .pk-app-shell a[href]:hover { text-decoration-thickness: 2px; }
+}
+.pk-app-shell button:not(:disabled):not(.pk-artist-open):not(.pk-header-logo):active { scale: .96; filter: brightness(.9); }
+.pk-app-shell .pk-btn:disabled:hover { transform: none; box-shadow: none; filter: none; }
+.pk-app-shell .pk-avatar-edit {
+  position: absolute; right: -4px; bottom: -3px; width: 40px; height: 40px; border-radius: 50%;
+  display: grid; place-items: center; background: var(--blue-primary); color: #fff; border: 2px solid white;
+  box-shadow: 0 3px 8px #255a9433; cursor: pointer;
+}
+@media (hover: hover) and (pointer: fine) {
+  .pk-app-shell .pk-avatar-edit:not(:disabled):hover { background: #255a94; box-shadow: 0 0 0 4px #e2efff; }
+}
+.pk-app-shell .pk-avatar-edit:active:not(:disabled) { background: #204d7c; }
+.pk-app-shell .pk-mini-spinner { width: 16px; height: 16px; border: 2px solid #ffffff66; border-top-color: #fff; border-radius: 50%; animation: pk-spin .75s linear infinite; }
+@keyframes pk-spin { to { transform: rotate(360deg); } }
+.pk-app-shell .pk-password-help { align-self: flex-end; color: var(--blue-dark); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; padding-block: 7px; font-weight: 700; }
+.pk-app-shell .pk-selected-tag { display: inline-flex; align-items: center; padding: 10px 18px; border-radius: 999px; background: var(--blue-soft); color: var(--blue-dark); font-weight: 700; cursor: default; }
+/* Card is a genuine keyboard-accessible button. Keep separate favorite button above it. */
+.pk-app-shell .pk-artist-open { position: absolute; inset: 0; width: 100%; height: 100%; background: transparent; border: 0; border-radius: inherit; z-index: 2; }
+.pk-app-shell .pk-artist-open:focus-visible { outline: 3px solid var(--blue-primary); outline-offset: -3px; }
+.pk-app-shell .pk-artist-card:has(.pk-artist-open:active) { filter: brightness(.96); }
+.pk-app-shell .pk-artist-card-media { z-index: auto; }
+.pk-app-shell .pk-artist-card-media .pk-icon-btn { z-index: 5; }
+@media (max-width: 640px) {
+  .pk-app-shell .pk-home-hero.pk-pika-hero { grid-template-columns: minmax(0, 1.5fr) minmax(0, .9fr); padding: 18px 14px; gap: 4px; border-radius: 22px; margin-bottom: 20px; }
+  .pk-app-shell .pk-pika-hero .pk-home-title { font-size: clamp(27px, 8vw, 43px); line-height: 1.04; margin: 8px 0; }
+  .pk-app-shell .pk-pika-hero .pk-home-desc { font-size: 13px; line-height: 1.4; }
+  .pk-app-shell .pk-pika-hero .pk-pika-cta { margin-top: 12px; padding-inline: 12px; font-size: 13px; min-height: 42px; }
+  .pk-app-shell .pk-pika-kicker { font-size: 12px; }
+  .pk-app-shell .pk-pika-spark { font-size: 17px; }
+  .pk-app-shell .pk-pika-empty { width: 88px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pk-app-shell :where(button,a[href], [role="button"], input) { transition: none !important; scale: 1 !important; }
+  .pk-app-shell .pk-mini-spinner { animation: none; }
+}
+
+/* Revision 06: compact hero, clearer search, bounded product list. */
+.pk-app-shell .pk-pika-hero .pk-home-title { font-size: clamp(30px, 4.2vw, 50px); line-height: 1.12; }
+.pk-app-shell .pk-search { background: #fff; border: 1.5px solid #8baac8; box-shadow: 0 2px 8px rgb(37 90 148 / 9%); }
+.pk-app-shell .pk-search input { color: #303b47; font-weight: 600; }
+.pk-app-shell .pk-search input::placeholder { color: #65717e; opacity: 1; }
+.pk-app-shell .pk-search svg { color: #255a94; font-size: 20px; }
+.pk-app-shell .pk-search:focus-within { border-color: #3476b2; box-shadow: 0 0 0 3px #3476b226; }
+.pk-app-shell .pk-home-filter .pk-filter-compact { position: absolute; top: calc(100% + 8px); right: 0; z-index: 20; background: #fff; max-height: calc(100dvh - 90px); overflow-y: auto; }
+.pk-app-shell .pk-filter-products { display: flex; flex-wrap: wrap; align-content: flex-start; align-items: flex-start; gap: 8px; max-height: 154px; overflow-y: auto; overflow-x: hidden; overscroll-behavior-y: contain; scrollbar-width: thin; scrollbar-color: #9ab5d0 #f1f4f8; border: 1px solid #d8e1eb; background: #fafbfd; border-radius: 12px; padding: 10px; margin-bottom: 16px; }
+.pk-app-shell .pk-filter-products .pk-chip { max-width: 100%; min-width: 0; white-space: normal; overflow-wrap: anywhere; text-align: left; flex-shrink: 0; }
+.pk-app-shell .pk-filter-products:focus-visible { outline: 2px solid #3476b2; outline-offset: 2px; }
+@media (max-width: 640px) {
+  .pk-app-shell .pk-pika-hero .pk-home-title { font-size: clamp(23px, 6.6vw, 32px); line-height: 1.12; }
+  .pk-app-shell .pk-home-filter .pk-filter-compact { position: absolute; top: calc(100% + 8px); left: auto; right: 0 !important; width: min(360px, calc(100vw - 32px)); max-height: calc(100dvh - var(--pk-header-height, 64px) - 28px); }
+  .pk-app-shell .pk-filter-products { max-height: clamp(96px, 23dvh, 160px); }
+}
+.pk-app-shell .pk-preview-payment { background: #fff7d8; border: 1px dashed #b58d28; color: #624917; padding: 12px; border-radius: 12px; display: grid; gap: 8px; font-size: 14px; overflow-wrap: anywhere; }
+
+/* Revision 07 — anchored overlay, not part of catalogue flow. */
+.pk-app-shell .pk-home-filter:has([aria-expanded="true"]) { z-index: 25; }
+.pk-app-shell .pk-filter-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:12px; }
+.pk-app-shell .pk-filter-heading .pk-filter-title { margin:0; }
+.pk-app-shell .pk-filter-heading .pk-icon-btn { width:34px; height:34px; font-size:22px; flex-shrink:0; }
+.pk-app-shell .pk-filter-panel button:disabled { opacity:.5; cursor:not-allowed; }
+.pk-app-shell .pk-dashboard .pk-order-card.pk-clickable-order { transition:border-color 150ms ease; }
+@media (hover:hover) { .pk-app-shell .pk-dashboard .pk-order-card.pk-clickable-order:hover { border-color:var(--blue-primary); transform:none; } }
+.pk-app-shell .pk-dashboard .pk-order-card.pk-clickable-order:focus-visible { outline:2px solid var(--blue-primary); outline-offset:2px; }
+.pk-app-shell .pk-dashboard .pk-order-card.pk-clickable-order:active { border-color:var(--blue-primary); }

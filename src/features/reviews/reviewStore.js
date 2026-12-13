@@ -68,6 +68,9 @@ export async function postReview(order, fields) {
   const id = String(order._id || order.id)
 
   if (base) return api(`/${encodeURIComponent(id)}`, fields)
+  const user = JSON.parse(localStorage.getItem("pickarya_session") || "null")?.user
+  if (user?.role !== "buyer" || String(user.id) !== String(order.buyerId) || order.status !== "completed") throw new Error("Pilih pesanan selesai milikmu.")
+  if (!Number.isInteger(fields.stars) || fields.stars < 1 || fields.stars > 5 || typeof fields.text !== "string" || fields.text.length > 2000) throw new Error("Periksa rating dan komentar.")
 
   const row = {
     _id: id,
@@ -106,4 +109,21 @@ export async function postReply(row, reply) {
   }, true)
 
   return { ...original, reply }
+}
+
+// API publik belum tersedia; jangan menggunakan data privat dari endpoint /reviews.
+export async function listPublicArtistReviews(artist) {
+  if (base) return null
+  const rows = await preview(store => store.getAll())
+  const owner = previewArtistOwner(artist)
+  const userId = artist.artistUserId ?? owner?.id
+  return rows.filter(row => userId != null && row.artistUserId != null
+    ? String(row.artistUserId) === String(userId)
+    : owner ? previewArtistMatches(owner, row) : String(row.artist).toLowerCase() === String(artist.name).toLowerCase())
+    .sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt))
+    .map(({_id, buyer, product, stars, text, image, reply, createdAt}) => ({_id, buyer, product, stars, text, image, reply, createdAt}))
+}
+export function ratingInfo(rows = []) {
+  const valid = rows.filter(r => Number.isInteger(r.stars) && r.stars >= 1 && r.stars <= 5)
+  return { count: valid.length, average: valid.length ? valid.reduce((sum,r) => sum+r.stars,0)/valid.length : null }
 }

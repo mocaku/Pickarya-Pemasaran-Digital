@@ -1,5 +1,6 @@
+import Pika from "../../../shared/components/Pika"
 import { useState } from "react"
-import { FiClock, FiTrash2, FiX } from "react-icons/fi"
+import { FiTrash2, FiX } from "react-icons/fi"
 import ArtistPortfolioSlider from "./ArtistPortfolioSlider"
 
 function ArtistPortfolioPage({
@@ -28,9 +29,9 @@ function ArtistPortfolioPage({
         </div>
 
         <div className="pk-empty-mini" style={{ minHeight: 260, flexDirection: "column", gap: 8 }}>
-          <div style={{ fontSize: 42 }}>🎨</div>
+          <Pika mood="sparkle" className="pk-pika-empty" />
           <p>
-            Yah, belum ada Portofolio nih.. 😔🥀
+            Belum ada portofolio nih!
             <br />
             Yuk upload portofolio untuk menarik pelanggan!
           </p>
@@ -45,10 +46,6 @@ function ArtistPortfolioPage({
     )
   }
 
-  const durationText =
-    portfolio.durationMin && portfolio.durationMax
-      ? `${portfolio.durationMin}-${portfolio.durationMax} hari`
-      : "-"
 
   return (
     <>
@@ -107,13 +104,9 @@ function ArtistPortfolioPage({
 
         <div className="pt-1 min-w-[220px]">
           <button type="button" className="pk-btn pk-btn-outline" onClick={onUploadClick}>
-            Edit gambar dan durasi
+            Edit gambar
           </button>
 
-          <div className="flex items-center gap-2 mt-2 text-[#777777]">
-            <FiClock className="text-[18px]" />
-            <span className="text-[17px] font-semibold">{durationText}</span>
-          </div>
 
           {portfolio?.isPublished && (
             <p className="text-[14px] text-green-700 font-bold mt-3 bg-green-50 border border-green-100 rounded-full px-3 py-1 inline-flex">

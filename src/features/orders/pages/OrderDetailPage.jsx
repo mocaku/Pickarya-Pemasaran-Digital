@@ -1,5 +1,7 @@
+import { previewTerms, todayDate, validDeadline, formatDeadline } from "../../../shared/utils/orderTerms"
+import OrderReviewAction from "../../reviews/OrderReviewAction"
 import { SUPPORT_LINKS } from "../../../shared/constants/support"
-import { OrderDialog, PriceDetails, ProofButton } from "../components/PaymentTools"
+import { OrderConfirmation, OrderDialog, PriceDetails, ProofButton } from "../components/PaymentTools"
 import "../components/payment.css"
 import OrderFiles from "../../cart/OrderFiles"
 import { useState } from "react"
@@ -14,8 +16,11 @@ import {
 } from "react-icons/fi"
 import qrisPickarya from "../../../assets/qris-urchoco.jpg"
 import { ORDER_STATUS } from "../constants/orderStatus"
+import { formatOrderDateTime as formatDateTime } from "../utils/orderHelpers"
 function OrderDetailPage({
   role = "buyer",
+  currentUser,
+  onViewReviews,
   selectedOrder,
   setCurrentPage,
   cancelOrder,
@@ -30,7 +35,13 @@ function OrderDetailPage({
   updateResultLink = () => {},
   updateRevisionLink = () => {},
 }) {
+  const [confirmAction, setConfirmAction] = useState(null)
   const [showPricePopup, setShowPricePopup] = useState(false)
+  const [offeredDeadline,setOfferedDeadline] = useState("")
+  const [artistNote,setArtistNote] = useState("")
+  const [offerBusy,setOfferBusy] = useState(false)
+  const [offerError,setOfferError] = useState("")
+  const [rejectReason,setRejectReason] = useState("")
   const [finalPriceInput, setFinalPriceInput] = useState("0")
   const [showUploadPopup, setShowUploadPopup] = useState(false)
   const [uploadMode, setUploadMode] = useState("result")
@@ -44,15 +55,6 @@ function OrderDetailPage({
   const [isEditingUploadLink, setIsEditingUploadLink] = useState(false)
   const [isEditingPaymentProof, setIsEditingPaymentProof] = useState(false)
   const ADMIN_WHATSAPP_LINK = SUPPORT_LINKS.whatsapp
-
-  const formatDateTime = (dateStr) => {
-  if (!dateStr || dateStr === '-') return '-'
-  const date = new Date(dateStr)
-  if (isNaN(date)) return '-'
-  const tanggal = date.toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' })
-  const jam = date.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
-  return `${tanggal} ${jam}`
-}
 
   if (!selectedOrder) {
     return (
@@ -78,14 +80,16 @@ function OrderDetailPage({
   
 
   const createdAt = formatDateTime(selectedOrder?.createdAt)
-  const cancelledAt = formatDateTime(selectedOrder?.cancelledAt)
+  const cancelledAt = selectedOrder?.status === ORDER_STATUS.REJECTED_BY_ARTIST
+    ? formatDateTime(selectedOrder?.rejectedAt, selectedOrder?.cancelledAt)
+    : formatDateTime(selectedOrder?.cancelledAt)
   const acceptedAt = formatDateTime(selectedOrder?.acceptedAt)
   const paymentConfirmedAt = formatDateTime(selectedOrder?.paymentConfirmedAt)
   const processedAt = formatDateTime(selectedOrder?.processedAt)
   const resultUploadedAt = formatDateTime(selectedOrder?.resultUploadedAt)
   const revisionRequestedAt = formatDateTime(selectedOrder?.revisionRequestedAt)
   const revisionUploadedAt = formatDateTime(selectedOrder?.revisionUploadedAt)  
-  const completedAt = formatDateTime(selectedOrder?.completedAt || selectedOrder?.approvedAt)
+  const completedAt = formatDateTime(selectedOrder?.completedAt, selectedOrder?.approvedAt)
   
 
  
@@ -151,6 +155,12 @@ function OrderDetailPage({
     return `Rp${Number(number).toLocaleString("id-ID")}`
   }
 
+  // Use the same agreed total and formatting rules as PriceDetails.
+  const rawPaymentTotal = String(selectedOrder.totalPrice ?? "")
+  const paymentTotal = /^\s*(?:Rp\s*)?[\d.]+\s*$/i.test(rawPaymentTotal)
+    ? Number(rawPaymentTotal.replace(/\D/g, ""))
+    : 0
+
   const getValidExternalLink = (link) => {
   const trimmedLink = String(link || "").trim()
 
@@ -197,12 +207,14 @@ function OrderDetailPage({
     )
   }
 
-  const handleAcceptOrder = () => {
-  if (priceNumber <= 0) return
-    acceptOrderByArtist(id, priceNumber)
-    setShowPricePopup(false)
-    setFinalPriceInput("0")
-    setCurrentPage("profile")
+  const handleAcceptOrder = async () => {
+    if (offerBusy || !Number.isSafeInteger(priceNumber) || priceNumber <= 0 || (previewTerms && !validDeadline(offeredDeadline))) return
+    setOfferBusy(true); setOfferError("")
+    try {
+      await acceptOrderByArtist(id, priceNumber, offeredDeadline, artistNote)
+      setShowPricePopup(false); setFinalPriceInput("0"); setCurrentPage("profile")
+    } catch (err) { setOfferError(err.message || "Penawaran gagal dikirim.") }
+    finally { setOfferBusy(false) }
   }
 
   const openUploadPopup = (mode, currentLink = "", isEditing = false) => {
@@ -265,7 +277,7 @@ function OrderDetailPage({
   }
 
   const headerStatus = isCancelled
-    ? "Dibatalkan"
+    ? (isRejectedByArtist ? "Ditolak artist" : "Dibatalkan")
     : isCompleted
       ? "Selesai"
       : isRevisionRequested || isRevisionUploaded
@@ -367,9 +379,7 @@ function OrderDetailPage({
       date: createdAt,
       title: role === "artist" ? "Pesanan masuk" : "Pesanan diajukan",
       subtitles:
-       role === "artist"
-        ? ["Tolak/Terima pesanan ini"]
-        : ["Menunggu persetujuan artist"],
+        ["Brief pesanan telah diajukan", ...(selectedOrder.requestedDeadline ? [`Ekspektasi deadline: ${formatDeadline(selectedOrder.requestedDeadline)}`] : [])],
       active,
       icon: <LuClipboardList className="text-[20px]" />,
     })
@@ -379,10 +389,8 @@ function OrderDetailPage({
     timelineSteps.push({
       type: "dot",
       date: acceptedAt,
-      title:
-      role === "artist"
-        ? "Buyer akan melakukan pembayaran"
-        : "Lakukan pembayaran melalui kode QR berikut",
+      title: role === "buyer" && isBuyerConfirmedPayment ? "Pembayaran pesanan" : "Penawaran artist diajukan",
+      subtitles: [role === "buyer" && isBuyerConfirmedPayment ? "Kamu telah melakukan pembayaran dan menyetujui penawaran artist." : (selectedOrder.offeredDeadline ? "Harga dan deadline ditawarkan kepada buyer." : "Harga ditawarkan kepada buyer.")],
       active: false,
       bold: false,
     })
@@ -395,11 +403,8 @@ function OrderDetailPage({
 
   timelineSteps.push({
     date: paymentConfirmedAt,
-    title: "Menunggu pembayaran",
-    subtitles:
-      role === "artist"
-        ? ["Buyer telah melakukan pembayaran"]
-        : ["Menunggu verifikasi pembayaran oleh admin"],
+    title: "Bukti pembayaran dikirim",
+    subtitles: ["Buyer telah mengunggah bukti pembayaran."],
     linkText: paymentProofHref
         ? "Lihat Bukti Pembayaran"
         : null,
@@ -414,10 +419,8 @@ function OrderDetailPage({
     timelineSteps.push({
       type: "dot",
       date: processedAt,
-      title:
-      role === "artist"
-        ? "Kerjakan dan kirim hasil pesanan"
-        : "Karya sedang dibuat",
+      title: "Pesanan mulai diproses",
+      subtitles: ["Pembayaran telah diverifikasi oleh admin."],
       active: false,
       bold: false,
     })
@@ -465,7 +468,7 @@ function OrderDetailPage({
 
             <button
               type="button"
-              onClick={() => completeOrderByBuyer(id)}
+              onClick={() => setConfirmAction("complete")}
               className="w-[190px] h-[46px] bg-black text-white rounded-[10px] text-[18px]"
             >
               Selesaikan Pesanan
@@ -479,8 +482,8 @@ function OrderDetailPage({
   if (isCancelled) {
     timelineSteps.push({
       date: cancelledAt,
-      title: "Pesanan dibatalkan",
-      subtitles: [cancelSubtitle],
+      title: isRejectedByArtist ? "Pesanan ditolak" : "Pesanan dibatalkan",
+      subtitles: [cancelSubtitle, ...(isRejectedByArtist && selectedOrder.rejectionReason ? [`Alasan penolakan: ${selectedOrder.rejectionReason}`] : [])],
       active: true,
       icon: <FiX className="text-[22px]" />,
     })
@@ -543,7 +546,7 @@ function OrderDetailPage({
           Hubungi Admin
         </a>
       </div>
-    ) : null,
+    ) : (selectedOrder.status === "completed" && <OrderReviewAction order={selectedOrder} user={currentUser} onWrite={() => setCurrentPage("reviewForm")} onView={onViewReviews}/>),
 })
 
   if (selectedOrder?.revisionUploadedAt) {
@@ -638,7 +641,7 @@ function OrderDetailPage({
           <div className="flex justify-end mt-3 w-full">
             <button
               type="button"
-              onClick={() => completeOrderByBuyer(id)}
+              onClick={() => setConfirmAction("complete")}
               className="w-[210px] h-[46px] bg-black text-white rounded-[10px] text-[18px]"
             >
               Selesaikan Pesanan
@@ -679,8 +682,8 @@ function OrderDetailPage({
     title: "Pesanan diproses",
     subtitles:
      role === "artist"
-      ? ["Kerjakan dan kirim hasil pesanan"]
-      : ["Karya sedang dibuat"],
+      ? ["Pembayaran telah diverifikasi. Kerjakan dan kirim hasil pesanan."]
+      : ["Pembayaran telah diverifikasi. Karya sedang dibuat."],
     active: true,
     icon: <FiEdit2 className="text-[22px]" />,
     actions:
@@ -734,9 +737,7 @@ function OrderDetailPage({
     actions: null,
   })
 
-  if (role === "buyer") {
-    addBuyerWillPayStep() 
-  }
+  addBuyerWillPayStep()
   addCreatedStep(false)
   } else if (isAccepted) {
     timelineSteps.push({
@@ -745,20 +746,22 @@ function OrderDetailPage({
       subtitles:
         role === "buyer"
           ? ["Lakukan pembayaran melalui kode QR berikut"]
-          : ["Buyer akan melakukan pembayaran"],
+          : ["Buyer akan meninjau penawaran dan melakukan pembayaran"],
       active: true,
       icon: <FiDollarSign className="text-[22px]" />,
       extra:
         role === "buyer" ? (
           <>
             <div className="pk-payment-box">
-
-
+              <div style={{ width: "100%", textAlign: "center", fontSize: "clamp(22px, 5vw, 28px)", fontWeight: 800, lineHeight: 1.25, marginBottom: 12, color: "var(--text-dark)" }}>
+                {paymentTotal > 0 ? formatRupiah(paymentTotal) : "Nominal belum tersedia"}
+              </div>
               <DummyQR />
             </div>
-
             <p className="pk-payment-note">
-              Setelah membayar, unggah foto atau PDF bukti pembayaran.
+              {import.meta.env.VITE_API_URL
+                ? "Setelah membayar, unggah foto atau PDF bukti pembayaran."
+                : "Setelah membayar, konfirmasi dengan mengunggah bukti pembayaran."}
             </p>
           </>
         ) : null,
@@ -773,10 +776,7 @@ function OrderDetailPage({
 </button>
 
             <button
-              onClick={() => {
-                cancelOrder(id)
-                setCurrentPage("profile")
-              }}
+              onClick={() => setConfirmAction("cancel")}
               className="w-[130px] h-[46px] bg-black text-white rounded-[10px] text-[20px]"
             >
               Batalkan
@@ -792,18 +792,15 @@ function OrderDetailPage({
       title: role === "artist" ? "Pesanan masuk" : "Pesanan diajukan",
       subtitles:
       role === "artist"
-        ? ["Tolak/Terima pesanan ini"]
-        : ["Menunggu persetujuan artist"],
+        ? ["Tolak/Terima pesanan ini", ...(selectedOrder.requestedDeadline ? [`Ekspektasi deadline: ${formatDeadline(selectedOrder.requestedDeadline)}`] : [])]
+        : ["Menunggu persetujuan artist", ...(selectedOrder.requestedDeadline ? [`Ekspektasi deadline: ${formatDeadline(selectedOrder.requestedDeadline)}`] : [])],
       active: true,
       icon: <LuClipboardList className="text-[20px]" />,
       actions:
         role === "buyer" && canCancel ? (
           <div className="flex justify-end mt-[30px]">
             <button
-              onClick={() => {
-                cancelOrder(id)
-                setCurrentPage("profile")
-              }}
+              onClick={() => setConfirmAction("cancel")}
               className="w-[130px] h-[46px] bg-black text-white rounded-[10px] text-[20px]"
             >
               Batalkan
@@ -812,14 +809,14 @@ function OrderDetailPage({
         ) : role === "artist" && status === ORDER_STATUS.WAITING ? (
           <div className="flex justify-end gap-5 mt-[30px]">
             <button
-              onClick={() => rejectOrderByArtist(id)}
+              onClick={() => {setRejectReason("");setConfirmAction("reject")}}
               className="w-[110px] h-[46px] bg-black text-white rounded-[10px] text-[20px]"
             >
               Tolak
             </button>
 
             <button
-              onClick={() => setShowPricePopup(true)}
+              onClick={() => {setOfferedDeadline(validDeadline(selectedOrder.requestedDeadline) ? selectedOrder.requestedDeadline : "");setArtistNote("");setOfferError("");setShowPricePopup(true)}}
               className="w-[130px] h-[46px] bg-black text-white rounded-[10px] text-[20px]"
             >
               Terima
@@ -829,18 +826,48 @@ function OrderDetailPage({
     })
   }
 
+  const confirmation = {
+    cancel: {
+      title: "Batalkan pesanan?",
+      message: "Apakah kamu yakin ingin membatalkan pesanan ini? Pesanan yang sudah dibatalkan tidak dapat dilanjutkan.",
+      confirmLabel: "Ya, batalkan", destructive: true,
+      onConfirm: async () => { await cancelOrder(id); setCurrentPage("profile") },
+    },
+    reject: {
+      title: "Tolak pesanan?",
+      message: "Apakah kamu yakin ingin menolak pesanan ini? Buyer tidak dapat melanjutkan pesanan yang ditolak.",
+      confirmLabel: "Ya, tolak", destructive: true,
+      onConfirm: () => rejectOrderByArtist(id, rejectReason),
+      confirmDisabled: previewTerms && !rejectReason.trim(),
+      children: previewTerms && <label>Alasan penolakan (wajib)<textarea className="pk-textarea pk-terms-textarea" rows={3} maxLength={500} value={rejectReason} onChange={e=>setRejectReason(e.target.value)} placeholder="Jelaskan alasanmu kepada buyer…" /></label>,
+    },
+    complete: {
+      title: "Selesaikan pesanan?",
+      message: "Pastikan hasil karya sudah sesuai. Setelah pesanan selesai, kamu tidak dapat mengajukan revisi lagi dan bisa memberikan ulasan.",
+      confirmLabel: "Ya, selesaikan",
+      onConfirm: () => completeOrderByBuyer(id),
+    },
+  }[confirmAction]
+
   return (
     <>
+      {confirmation && <OrderConfirmation {...confirmation} onCancel={() => setConfirmAction(null)} />}
       {showPricePopup && (
-        <OrderDialog title="Tentukan harga pesanan" onCancel={() => setShowPricePopup(false)}>
+        <OrderDialog title={previewTerms ? "Ajukan penawaran" : "Tentukan harga pesanan"} onCancel={() => {if (!offerBusy) setShowPricePopup(false)}}>
+          {previewTerms && <p className="pk-terms-hint">Ekspektasi buyer: <strong>{formatDeadline(selectedOrder.requestedDeadline)}</strong></p>}
           <label>Harga final (Rp)
             <input className="pk-input" autoFocus inputMode="numeric"
-              value={finalPriceInput} onChange={handlePriceChange} />
+              disabled={offerBusy} value={finalPriceInput} onChange={handlePriceChange} />
           </label>
           <p>Setelah biaya layanan 10%, kamu menerima <strong>{formatRupiah(receivedAmount)}</strong>.</p>
+          {previewTerms && <>
+            <label>Deadline yang disanggupi<input className="pk-input pk-date-input" type="date" min={todayDate()} required value={offeredDeadline} disabled={offerBusy} onChange={e=>setOfferedDeadline(e.target.value)} /></label>
+            <label>Catatan untuk buyer (opsional)<textarea className="pk-textarea pk-terms-textarea" rows={3} maxLength={500} disabled={offerBusy} value={artistNote} onChange={e=>setArtistNote(e.target.value)} placeholder="Misalnya perubahan deadline atau detail brief…" /></label>
+          </>}
+          {offerError && <p role="alert">{offerError}</p>}
           <footer>
-            <button className="pk-btn pk-btn-ghost" onClick={() => setShowPricePopup(false)}>Batal</button>
-            <button className="pk-btn pk-btn-primary" disabled={!priceNumber} onClick={handleAcceptOrder}>Ajukan</button>
+            <button className="pk-btn pk-btn-ghost" disabled={offerBusy} onClick={() => setShowPricePopup(false)}>Batal</button>
+            <button className="pk-btn pk-btn-primary" disabled={offerBusy || !Number.isSafeInteger(priceNumber) || !priceNumber || (previewTerms && !validDeadline(offeredDeadline))} onClick={handleAcceptOrder}>{offerBusy ? "Mengirim…" : "Ajukan"}</button>
           </footer>
         </OrderDialog>
       )}
@@ -958,8 +985,14 @@ function OrderDetailPage({
 
           {selectedOrder.totalPrice && (
             <section className="brief-section agreed-total">
-              <h3>Harga pesanan yang disepakati</h3>
+              <h3>{isAccepted && selectedOrder.offeredDeadline ? "Penawaran artist" : "Harga pesanan yang disepakati"}</h3>
               <PriceDetails total={selectedOrder.totalPrice} />
+              {selectedOrder.offeredDeadline && <div className="pk-terms-offer">
+                <p>Ekspektasi buyer: <strong>{formatDeadline(selectedOrder.requestedDeadline)}</strong></p>
+                <p>Deadline yang ditawarkan: <strong>{formatDeadline(selectedOrder.offeredDeadline)}</strong></p>
+                {selectedOrder.artistNote && <p>Catatan artist: <span>{selectedOrder.artistNote}</span></p>}
+                {role === "buyer" && isAccepted && <p className="pk-terms-hint">Dengan melakukan pembayaran, kamu menyetujui harga dan deadline yang ditawarkan. Jika tidak setuju, batalkan pesanan.</p>}
+              </div>}
             </section>
           )}
 
@@ -1015,6 +1048,7 @@ function OrderDetailPage({
 
             <section className="brief-section">
               <h3>Deskripsi brief</h3>
+              {selectedOrder.requestedDeadline && <p className="pk-terms-hint">Ekspektasi deadline: {formatDeadline(selectedOrder.requestedDeadline)}</p>}
               <p>{description}</p>
             </section>
 

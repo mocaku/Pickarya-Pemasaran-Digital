@@ -1,4 +1,6 @@
-import { FiClock, FiHeart } from "react-icons/fi"
+import PublicArtistReviews, { ArtistRating } from "../../reviews/PublicArtistReviews"
+import { acceptingOrders } from "../../../shared/utils/orderTerms"
+import { FiHeart } from "react-icons/fi"
 import { IoChevronBack, IoChevronForward } from "react-icons/io5"
 import { FaHeart } from "react-icons/fa"
 import ProfileAvatar from "../../../shared/components/ProfileAvatar"
@@ -9,6 +11,7 @@ const LEVEL_CLASS  = { beginner: "pk-badge pk-badge-beginner", intermediate: "pk
 
 function ArtistDetailPage({
   selectedArtist,
+  onOpenReviews,
   portfolioIndex,
   setPortfolioIndex,
   isLoggedIn,
@@ -26,6 +29,7 @@ function ArtistDetailPage({
     return <div className="pk-page pk-empty"><p className="pk-empty-text">Memuat artist…</p></div>
   }
 
+  const availability = acceptingOrders(selectedArtist)
   const portfolioImages =
     selectedArtist?.portfolioPages?.map((p) => p.imageUrl).filter(Boolean) ||
     selectedArtist?.portfolio?.filter((item) => typeof item === "string") || []
@@ -60,12 +64,12 @@ function ArtistDetailPage({
             }
 
             {portfolioImages.length > 1 && !isFirst && (
-              <button onClick={() => setPortfolioIndex(portfolioIndex - 1)} className="pk-carousel-btn" style={{ left: 12 }}>
+              <button type="button" aria-label="Gambar portofolio sebelumnya" onClick={() => setPortfolioIndex(portfolioIndex - 1)} className="pk-carousel-btn" style={{ left: 12 }}>
                 <IoChevronBack />
               </button>
             )}
             {portfolioImages.length > 1 && !isLast && (
-              <button onClick={() => setPortfolioIndex(portfolioIndex + 1)} className="pk-carousel-btn" style={{ right: 12 }}>
+              <button type="button" aria-label="Gambar portofolio berikutnya" onClick={() => setPortfolioIndex(portfolioIndex + 1)} className="pk-carousel-btn" style={{ right: 12 }}>
                 <IoChevronForward />
               </button>
             )}
@@ -97,6 +101,7 @@ function ArtistDetailPage({
             <ProfileAvatar imageUrl={selectedArtist.profilePhotoUrl} sizeClass="w-[52px] h-[52px]" iconClass="text-[26px]" />
             <div>
               <p style={{ fontSize: 22, fontWeight: 700, color: "var(--text-dark)", margin: 0 }}>{selectedArtist.name}</p>
+              <ArtistRating artist={selectedArtist}/>
               <span className={LEVEL_CLASS[selectedArtist.level] || "pk-badge"} style={{ marginTop: 4, display: "inline-block" }}>
                 {LEVEL_LABELS[selectedArtist.level] || selectedArtist.level}
               </span>
@@ -111,10 +116,7 @@ function ArtistDetailPage({
             ))}
           </div>
 
-          <div className="pk-info-row" style={{ marginBottom: 20 }}>
-            <FiClock style={{ fontSize: 16 }} />
-            <span>Estimasi {selectedArtist.duration}</span>
-          </div>
+          {availability !== undefined && <p className={`pk-availability-label ${availability ? "is-open" : "is-closed"}`}><span aria-hidden="true"/>{availability ? "Menerima pesanan baru" : "Sedang tidak menerima pesanan baru"}</p>}
 
           {/* PRODUCTS */}
           {selectedArtist.products?.length > 0 && (
@@ -140,7 +142,9 @@ function ArtistDetailPage({
 
           <div style={{ display: "flex", gap: 10 }}>
             <button
+              disabled={availability === false}
               onClick={() => {
+                if (availability === false) return
                 if (!isLoggedIn) { setShowLoginWarning(true); return }
                 setCurrentPage("brief")
               }}
@@ -161,19 +165,20 @@ function ArtistDetailPage({
 
           {(showLoginWarning && !isLoggedIn) && (
             <p style={{ fontSize: 13, color: "var(--red-salmon)", marginTop: 10 }}>
-              <button onClick={() => { setShowLoginWarning(false); setCurrentPage("login") }} style={{ textDecoration: "underline", background: "none", border: "none", cursor: "pointer", color: "inherit", fontWeight: 700 }}>Login</button>
+              <button className="pk-text-link" onClick={() => { setShowLoginWarning(false); setCurrentPage("login") }} style={{ textDecoration: "underline", background: "none", border: "none", cursor: "pointer", color: "inherit", fontWeight: 700 }}>Login</button>
               {" "}terlebih dahulu untuk membuat pesanan
             </p>
           )}
           {showLikeWarning && (
             <p style={{ fontSize: 13, color: "var(--red-salmon)", marginTop: 10 }}>
-              <button onClick={() => { setShowLoginWarning(false); setCurrentPage("login") }} style={{ textDecoration: "underline", background: "none", border: "none", cursor: "pointer", color: "inherit", fontWeight: 700 }}>Login</button>
+              <button className="pk-text-link" onClick={() => { setShowLoginWarning(false); setCurrentPage("login") }} style={{ textDecoration: "underline", background: "none", border: "none", cursor: "pointer", color: "inherit", fontWeight: 700 }}>Login</button>
               {" "}terlebih dahulu untuk menyukai portofolio
             </p>
           )}
         </div>
       </div>
 
+      <PublicArtistReviews artist={selectedArtist} onOpen={onOpenReviews}/>
       {/* SIMILAR */}
       {similarArtists?.length > 0 && (
         <div style={{ marginTop: 48 }}>

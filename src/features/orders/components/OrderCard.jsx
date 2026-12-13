@@ -1,4 +1,6 @@
-import { PriceDetails } from "./PaymentTools"
+import { formatDeadline } from "../../../shared/utils/orderTerms"
+import { useState } from "react"
+import { OrderConfirmation, PriceDetails } from "./PaymentTools"
 import "./payment.css"
 import { ORDER_STATUS } from "../constants/orderStatus"
 
@@ -17,6 +19,7 @@ const STATUS_INFO = {
 }
 
 function OrderCard({ role = "buyer", order = {}, cancelOrder = () => {}, setSelectedOrder = () => {}, setCurrentPage = () => {} }) {
+  const [confirmCancel, setConfirmCancel] = useState(false)
   const id           = order?._id || order?.id
   const artist       = order?.artist || "Unknown Artist"
   const buyer        = order?.buyer || "Unknown Buyer"
@@ -43,14 +46,19 @@ function OrderCard({ role = "buyer", order = {}, cancelOrder = () => {}, setSele
   const shortDesc = description.length > 80 ? description.slice(0, 80) + "…" : description
 
   return (
+    <>
     <div
-      className="pk-order-card"
+      className="pk-order-card pk-clickable-order"
+      role="group"
+      tabIndex={0}
+      aria-label={`Lihat detail pesanan ${product}`}
+      onKeyDown={e => { if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); setSelectedOrder(order); setCurrentPage("orderDetail") } }}
       onClick={() => { setSelectedOrder(order); setCurrentPage("orderDetail") }}
       style={{ cursor: "pointer" }}
     >
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 14 }}>
         <p style={{ fontSize: 15, fontWeight: 700, color: "var(--text-dark)" }}>{displayName}</p>
-        <span className={statusCls}>{statusText}</span>
+        <span className={statusCls}>{status === ORDER_STATUS.REJECTED_BY_ARTIST ? "Ditolak artist" : statusText}</span>
       </div>
 
       <div style={{ display: "flex", gap: 16 }}>
@@ -69,10 +77,11 @@ function OrderCard({ role = "buyer", order = {}, cancelOrder = () => {}, setSele
         </div>
       </div>
 
+      {(order.offeredDeadline || order.requestedDeadline) && <p className="pk-terms-hint">{order.offeredDeadline ? "Deadline penawaran" : "Ekspektasi deadline"}: {formatDeadline(order.offeredDeadline || order.requestedDeadline)}</p>}
       {role === "buyer" && !isCancelled && isWaiting && (
         <div style={{ marginTop: 16, display: "flex", justifyContent: "flex-end" }}>
           <button
-            onClick={(e) => { e.stopPropagation(); cancelOrder(id) }}
+            onClick={(e) => { e.stopPropagation(); setConfirmCancel(true) }}
             className="pk-btn pk-btn-ghost"
             style={{ height: 36, fontSize: 13 }}
           >
@@ -89,6 +98,17 @@ function OrderCard({ role = "buyer", order = {}, cancelOrder = () => {}, setSele
         </div>
       )}
     </div>
+    {confirmCancel && (
+      <OrderConfirmation
+        title="Batalkan pesanan?"
+        message="Apakah kamu yakin ingin membatalkan pesanan ini? Pesanan yang sudah dibatalkan tidak dapat dilanjutkan."
+        confirmLabel="Ya, batalkan"
+        destructive
+        onCancel={() => setConfirmCancel(false)}
+        onConfirm={() => cancelOrder(id)}
+      />
+    )}
+    </>
   )
 }
 

@@ -138,7 +138,7 @@ export default function SignupArtistLevelPage({
                 />
 
                 <span>
-                  <strong>{name}</strong>
+                  <strong className={`pk-badge pk-badge-${key}`}>{name}</strong>
                   <small>{range} proyek selesai</small>
                 </span>
               </label>
@@ -147,7 +147,7 @@ export default function SignupArtistLevelPage({
         ) : (
           <>
             <p>
-              Kamu memilih <strong>{levels[choice][0]}</strong>. Tambahkan
+              Kamu memilih <strong className={`pk-badge pk-badge-${choice}`}>{levels[choice][0]}</strong>. Tambahkan
               satu gambar untuk setiap proyek berbeda yang sudah kamu
               selesaikan. Kalau baru mulai, kamu bisa lanjut tanpa gambar.
             </p>
@@ -208,9 +208,8 @@ export default function SignupArtistLevelPage({
             </div>
 
             <div className="project-count" role="status">
-              <strong>
-                {photos.length} proyek · {levels[actual][0]}
-              </strong>
+              <strong>{photos.length} proyek · </strong>
+              <span className={`pk-badge pk-badge-${actual}`}>{levels[actual][0]}</span>
 
               {missing > 0 && (
                 <p>

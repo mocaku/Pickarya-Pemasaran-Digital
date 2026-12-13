@@ -1,3 +1,4 @@
+import ProfileEmptyState from "../../../shared/components/ProfileEmptyState"
 import ArtistCard from "../components/ArtistCard"
 
 function LikedPortfolioPage({
@@ -16,10 +17,7 @@ function LikedPortfolioPage({
           <p className="pk-empty-text">Login terlebih dahulu untuk melihat portofolio yang disukai.</p>
         </div>
       ) : likedArtists.length === 0 ? (
-        <div className="pk-empty">
-          <div className="pk-empty-icon">🤍</div>
-          <p className="pk-empty-text">Belum ada portofolio yang kamu sukai</p>
-        </div>
+        <ProfileEmptyState mood="happy" message="Belum ada portofolio yang kamu sukai" />
       ) : (
         <div className="pk-artist-grid">
           {likedArtists.map((artist) => (

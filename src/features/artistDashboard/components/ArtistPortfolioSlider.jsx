@@ -35,6 +35,7 @@ function ArtistPortfolioSlider({
         <button
           type="button"
           onClick={goPrev}
+          aria-label="Halaman portofolio sebelumnya"
           className="pk-carousel-btn"
           style={{ left: 12 }}
         >
@@ -46,6 +47,7 @@ function ArtistPortfolioSlider({
         <button
           type="button"
           onClick={goNext}
+          aria-label="Halaman portofolio berikutnya"
           className="pk-carousel-btn"
           style={{ right: 12 }}
         >

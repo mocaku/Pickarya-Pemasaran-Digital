@@ -1,3 +1,4 @@
+import { SUPPORT_LINKS } from "../../../shared/constants/support"
 import PasswordInput from "./PasswordInput"
 import { useId, useState } from "react"
 import { loginUser } from "../services/authService"
@@ -37,7 +38,7 @@ function LoginPage({ setCurrentPage, onLoginSuccess }) {
           <h1 style={{ fontSize: 22, fontWeight: 700, color: "var(--text-dark)", margin: 0 }}>LOG IN</h1>
           <p style={{ fontSize: 14, color: "var(--gray-text)", marginTop: 6 }}>
             Belum punya akun?{" "}
-            <button onClick={() => setCurrentPage("signupAccount")} style={{ color: "var(--blue-primary)", fontWeight: 700, background: "none", border: "none", cursor: "pointer", textDecoration: "underline" }}>
+            <button className="pk-text-link" onClick={() => setCurrentPage("signupAccount")} style={{ color: "var(--blue-primary)", fontWeight: 700, background: "none", border: "none", cursor: "pointer", textDecoration: "underline" }}>
               Sign Up
             </button>
           </p>
@@ -62,9 +63,9 @@ function LoginPage({ setCurrentPage, onLoginSuccess }) {
             </div>
           )}
 
-          <button type="button" style={{ alignSelf: "flex-end", fontSize: 13, color: "var(--blue-primary)", background: "none", border: "none", cursor: "pointer", textDecoration: "underline" }}>
-            Lupa password?
-          </button>
+          <a className="pk-password-help" href={`${SUPPORT_LINKS.whatsapp}?text=${encodeURIComponent("Halo Admin Pickarya, saya membutuhkan bantuan untuk mengakses akun saya karena lupa password.")}`} target="_blank" rel="noopener noreferrer">
+            Lupa password? Hubungi admin
+          </a>
 
           <button type="submit" className="pk-btn pk-btn-primary" style={{ width: "100%", height: 52, fontSize: 15, marginTop: 4 }} disabled={loading}>
             {loading ? "Memuat…" : "LOG IN"}

@@ -1,146 +1,72 @@
-import { useEffect, useState } from "react"
-import { listReviews, postReview, postReply } from "./reviewStore"
+import ProfileEmptyState from "../../shared/components/ProfileEmptyState"
+import { useEffect, useRef, useState } from "react"
+import { listReviews, postReply } from "./reviewStore"
 import "./reviews.css"
+import RatingSummary from "./RatingSummary"
 
-async function readImage(file) {
-  if (!file?.size) return ""
-
-  if (
-    !["image/jpeg", "image/png"].includes(file.type) ||
-    file.size > 1024 * 1024
-  ) {
-    throw new Error("Pilih JPG atau PNG berukuran maksimal 1 MB.")
-  }
-
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = () => resolve(reader.result)
-    reader.onerror = () => reject(new Error("Gambar gagal dibaca."))
-    reader.readAsDataURL(file)
-  })
-}
-
-function ReviewForm({ order, onSave }) {
-  const [stars, setStars] = useState(0)
+export function ReviewCard({ row, role, onSave }) {
+  const photoDialog = useRef(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
+  const [replyOpen, setReplyOpen] = useState(false)
+  const [draft, setDraft] = useState("")
+  const sending = useRef(false)
 
-  async function submit(event) {
-    event.preventDefault()
-    if (busy) return
-
-    const data = new FormData(event.currentTarget)
-    const text = data.get("text").trim()
-
-    if (!text || !stars) {
-      setError("Pilih bintang dan tulis pengalamanmu.")
-      return
-    }
-
+  function closeReply() {
+    setReplyOpen(false)
+    setDraft("")
     setError("")
-    setBusy(true)
-
-    try {
-      const image = await readImage(data.get("image"))
-      const saved = await postReview(order, { stars, text, image })
-      onSave(saved)
-    } catch (err) {
-      setError(err.message)
-    } finally {
-      setBusy(false)
-    }
   }
-
-  return (
-    <form className="pk-card rv-card" onSubmit={submit}>
-      <h3>{order.product} · {order.artist}</h3>
-
-      <fieldset>
-        <legend>Penilaianmu</legend>
-        {[1, 2, 3, 4, 5].map((n) => (
-          <label className="rv-star" key={n}>
-            <input
-              type="radio"
-              name="stars"
-              required
-              aria-label={`${n} bintang`}
-              checked={stars === n}
-              onChange={() => setStars(n)}
-            />
-            <span aria-hidden="true">{n <= stars ? "★" : "☆"}</span>
-          </label>
-        ))}
-      </fieldset>
-
-      <label>
-        Ulasan
-        <textarea
-          name="text"
-          required
-          maxLength={2000}
-          className="pk-textarea"
-          placeholder="Bagaimana hasil karya dan pengalamanmu dengan artist ini?"
-        />
-      </label>
-
-      <label>
-        Foto (opsional) · JPG/PNG, maks. 1 MB
-        <input type="file" name="image" accept="image/jpeg,image/png" />
-      </label>
-
-      {error && <p role="alert">{error}</p>}
-
-      <button className="pk-btn pk-btn-primary" disabled={busy}>
-        {busy ? "Mengirim…" : "Kirim ulasan"}
-      </button>
-    </form>
-  )
-}
-
-function ReviewCard({ row, role, onSave }) {
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState("")
 
   async function submit(event) {
     event.preventDefault()
-    if (busy) return
+    if (sending.current || !replyOpen || row.reply || role !== "artist") return
 
-    const reply = new FormData(event.currentTarget).get("reply").trim()
+    const reply = draft.trim()
 
     if (!reply) {
       setError("Isi balasan terlebih dahulu.")
       return
     }
 
+    sending.current = true
     setBusy(true)
     setError("")
 
     try {
       const saved = await postReply(row, reply)
       onSave(saved)
+      closeReply()
     } catch (err) {
-      setError(err.message)
+      setError(err.message || "Balasan gagal dikirim. Coba lagi.")
     } finally {
+      sending.current = false
       setBusy(false)
     }
   }
 
   return (
-    <article className="pk-card rv-card">
-      <h3>{row.product} · {role === "artist" ? row.buyer : row.artist}</h3>
-
+    <article className="pk-card rv-card rv-review-item">
+      <header className="rv-card-header">
+        <div className="rv-card-identity">
+          <h3>{role === "buyer" ? row.artist : row.buyer}</h3>
+          <p className="rv-card-product">{row.product}</p>
+        </div>
+        {row.createdAt && !Number.isNaN(new Date(row.createdAt).getTime()) && (
+          <time className="rv-caption rv-card-date" dateTime={new Date(row.createdAt).toISOString()}>{new Date(row.createdAt).toLocaleDateString("id-ID", {day:"numeric", month:"short", year:"numeric"})}</time>
+        )}
+      </header>
       <p aria-label={`${row.stars} dari 5 bintang`} className="rv-score">
         {"★".repeat(row.stars)}{"☆".repeat(5 - row.stars)}
       </p>
 
-      <p>{row.text}</p>
+      {row.text && <p className="rv-comment">{row.text}</p>}
 
       {row.image && (
-        <img
-          src={row.image}
-          loading="lazy"
-          alt={`Foto ulasan ${row.product}`}
-        />
+        <>
+          <button type="button" className="rv-thumbnail" aria-label="Perbesar foto ulasan" onClick={()=>photoDialog.current?.showModal()}><img src={row.image} loading="lazy" alt={`Foto ulasan ${row.product}`} /></button>
+          <dialog ref={photoDialog} className="rv-photo-dialog" onClick={e=>{if(e.target===e.currentTarget)e.currentTarget.close()}}><button type="button" className="pk-btn pk-btn-outline" onClick={()=>photoDialog.current.close()}>Tutup foto</button><img src={row.image} alt="Foto ulasan ukuran besar"/><a href={row.image} download="foto-ulasan" className="pk-order-link">Unduh foto</a></dialog>
+        </>
       )}
 
       {row.reply ? (
@@ -150,9 +76,8 @@ function ReviewCard({ row, role, onSave }) {
         </blockquote>
       ) : (
         role === "artist" && (
-          <details>
-            <summary>Balas ulasan</summary>
-            <form onSubmit={submit}>
+          replyOpen ? (
+            <form className="rv-reply-form" onSubmit={submit} aria-busy={busy}>
               <label>
                 Balasanmu
                 <textarea
@@ -160,16 +85,32 @@ function ReviewCard({ row, role, onSave }) {
                   required
                   maxLength={2000}
                   className="pk-textarea"
+                  placeholder="Tulis balasanmu..."
+                  value={draft}
+                  disabled={busy}
+                  onChange={(event) => {
+                    setDraft(event.target.value)
+                    setError("")
+                  }}
                 />
               </label>
 
               {error && <p role="alert">{error}</p>}
 
-              <button className="pk-btn pk-btn-outline" disabled={busy}>
-                {busy ? "Mengirim…" : "Kirim balasan"}
-              </button>
+              <div className="rv-reply-actions">
+                <button type="button" className="pk-btn pk-btn-outline" disabled={busy} onClick={closeReply}>
+                  Batal
+                </button>
+                <button type="submit" className="pk-btn pk-btn-primary" disabled={busy || !draft.trim()}>
+                  {busy ? "Mengirim…" : "Kirim balasan"}
+                </button>
+              </div>
             </form>
-          </details>
+          ) : (
+            <button type="button" className="pk-btn pk-btn-outline rv-reply-trigger" onClick={() => setReplyOpen(true)}>
+              Balas ulasan
+            </button>
+          )
         )
       )}
     </article>
@@ -214,43 +155,11 @@ export default function Reviews({ role, user, orders = [] }) {
 
   if (!rows) return <p>Memuat ulasan…</p>
 
-  const pending = role === "buyer"
-    ? orders.filter((order) =>
-        order.status === "completed" &&
-        String(order.buyerId) === String(user.id) &&
-        !rows.some((row) => row._id === String(order._id || order.id))
-      )
-    : []
-
-  const average = rows.length
-    ? (rows.reduce((sum, row) => sum + row.stars, 0) / rows.length)
-        .toLocaleString("id-ID", {
-          minimumFractionDigits: 1,
-          maximumFractionDigits: 1,
-        })
-    : ""
-
   return (
     <section className="pk-reviews">
-      {role === "artist" && rows.length > 0 && (
-        <div className="pk-card rv-card">
-          <h2>★ {average}/5</h2>
-          <p>Dari {rows.length} ulasan buyer</p>
-        </div>
-      )}
-
-      {pending.length > 0 && <h2>Pesanan yang bisa diulas</h2>}
-
-      {pending.map((order) => (
-        <ReviewForm
-          key={order._id || order.id}
-          order={order}
-          onSave={(row) => setRows((old) => [row, ...old])}
-        />
-      ))}
-
+      {role === "artist" && rows.length > 0 && <RatingSummary rows={rows} />}
       {rows.length > 0 && (
-        <h2>{role === "artist" ? "Ulasan buyer" : "Ulasan yang kamu kirim"}</h2>
+        <h2 className="rv-list-heading">{role === "artist" ? "Ulasan buyer" : "Ulasan yang kamu kirim"}</h2>
       )}
 
       {rows.map((row) => (
@@ -264,12 +173,10 @@ export default function Reviews({ role, user, orders = [] }) {
         />
       ))}
 
-      {!rows.length && !pending.length && (
-        <p className="pk-empty-mini">
-          {role === "artist"
-            ? "Belum ada ulasan buyer."
-            : "Kamu bisa menulis ulasan setelah pesanan selesai."}
-        </p>
+      {!rows.length && (
+        <ProfileEmptyState mood="happy" message={role === "artist"
+          ? "Belum ada ulasan buyer."
+          : "Belum ada ulasan yang kamu kirim. Beri ulasan melalui detail pesanan yang sudah selesai."} />
       )}
     </section>
   )

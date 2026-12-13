@@ -176,15 +176,11 @@ function ArtistProductFormPage({
             </div>
           ) : (
             <div className="flex items-center gap-4">
-              <button
-                className="pk-choice-btn px-6"
-              >
-                {selectedTag}
-              </button>
+              <span className="pk-selected-tag">{selectedTag}</span>
 
               <button
                 onClick={() => setSelectedTag("")}
-                className="text-[18px] underline"
+                className="pk-text-link text-[18px] underline"
               >
                 Ganti
               </button>

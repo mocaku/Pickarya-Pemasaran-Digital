@@ -1,4 +1,20 @@
+import { useEffect, useState } from "react"
 import { FiX } from "react-icons/fi"
+
+function RevisionFile({ file }) {
+  const [url, setUrl] = useState("")
+  useEffect(() => {
+    if (!(file instanceof Blob)) return
+    const src = URL.createObjectURL(file); setUrl(src)
+    return () => URL.revokeObjectURL(src)
+  }, [file])
+  if (!url) return <p>{file.name} — file belum tersedia.</p>
+  const image = /\.(png|jpe?g)$/i.test(file.name)
+  return <div className="rv-revision-file">
+    {image && <a href={url} target="_blank" rel="noreferrer"><img src={url} alt={file.name}/></a>}
+    <a className="pk-order-link" href={url} download={file.name}>Unduh {file.name}</a>
+  </div>
+}
 
 function RevisionBriefViewPage({
   selectedOrder,
@@ -67,7 +83,7 @@ function RevisionBriefViewPage({
       {/* HASIL KARYA */}
       <div>
         <label className="pk-label">
-          Hasil Karya
+          HASIL KARYA YANG DIREVISI
         </label>
 
         {resultHref ? (
@@ -115,7 +131,12 @@ function RevisionBriefViewPage({
         </div>
       </div>
 
-      {/* GAMBAR PENDUKUNG */}
+      <div>
+        <p className="pk-label">File pendukung</p>
+        {selectedOrder.revisionFiles?.length ? selectedOrder.revisionFiles.map((file, index) => <RevisionFile key={index} file={file}/>) : !supportHref && <p>Tidak ada file pendukung.</p>}
+        <p className="brief-file-help">Brief revisi sudah dikirim dan tidak dapat diubah.</p>
+      </div>
+      {/* Link lama tetap tersedia untuk pesanan sebelumnya. */}
       {supportHref && (
         <div>
           <label className="pk-label">

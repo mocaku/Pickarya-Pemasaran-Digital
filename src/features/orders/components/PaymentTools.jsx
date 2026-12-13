@@ -26,6 +26,7 @@ export function OrderDialog({ title, onCancel, children }) {
   useEffect(() => {
     const dialog = ref.current
     dialog.showModal()
+    dialog.querySelector("[data-initial-focus]")?.focus()
     return () => dialog.close()
   }, [])
 
@@ -42,6 +43,46 @@ export function OrderDialog({ title, onCancel, children }) {
       <h2>{title}</h2>
       {children}
     </dialog>
+  )
+}
+
+// Use a separate confirmation for actions that change an order permanently.
+export function OrderConfirmation({ title, message, confirmLabel, destructive = false, onConfirm, onCancel, confirmDisabled = false, children }) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState("")
+  const pending = useRef(false)
+
+  const close = () => { if (!pending.current) onCancel() }
+  async function confirm() {
+    if (pending.current || confirmDisabled) return
+    pending.current = true
+    setBusy(true)
+    setError("")
+    try {
+      await onConfirm()
+      onCancel()
+    } catch (err) {
+      setError(err?.message || "Tindakan gagal. Silakan coba lagi.")
+    } finally {
+      pending.current = false
+      setBusy(false)
+    }
+  }
+
+  return (
+    <OrderDialog title={title} onCancel={close}>
+      <div className="pk-order-confirmation">
+        <p className="pk-order-confirmation-message">{message}</p>
+        {children && <fieldset disabled={busy} className="pk-terms-confirm-fields">{children}</fieldset>}
+        {error && <p role="alert" className="pk-order-confirmation-error">{error}</p>}
+        <footer>
+          <button type="button" className="pk-btn pk-btn-ghost" data-initial-focus disabled={busy} onClick={close}>Kembali</button>
+          <button type="button" className={`pk-btn ${destructive ? "pk-order-confirm-danger" : "pk-btn-primary"}`} disabled={busy || confirmDisabled} onClick={confirm}>
+            {busy ? "Memproses…" : confirmLabel}
+          </button>
+        </footer>
+      </div>
+    </OrderDialog>
   )
 }
 

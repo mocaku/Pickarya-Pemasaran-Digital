@@ -1,0 +1,51 @@
+/* Revision 08: shared surface contrast and profile/review layout. Non-admin only. */
+.pk-app-shell {
+  --pk-border: #c9c4bc;
+  --pk-card-shadow: 0 3px 10px rgb(51 44 36 / 8%);
+  --gray-border: #c9c4bc;
+  --gray-mid: #d1ccc4;
+}
+.pk-app-shell :is(.pk-card, .pk-soft-card, .pk-soft-panel, .pk-order-card, .pk-order-detail-card, .pk-timeline-card, .pk-order-summary-card, .pk-choice-card, .pk-product-list-box, .pk-detail-media) {
+  border-color: var(--pk-border);
+  box-shadow: var(--pk-card-shadow);
+}
+.pk-app-shell .pk-card:not(.pk-artist-card):hover { transform:none; border-color:var(--pk-border); box-shadow:var(--pk-card-shadow); }
+/* Keep the actual state colors rather than painting over them with generic card styling. */
+.pk-app-shell .pk-cart .pk-cart-item[data-selected="true"],
+.pk-app-shell .pk-cart .pk-cart-item[data-selected="true"]:hover { border-color:var(--blue-primary); }
+.pk-app-shell :is(.pk-marketplace-home,.pk-dashboard,.pk-page) .pk-artist-card:hover,
+.pk-app-shell .pk-artist-card:focus-within { border-color:var(--blue-primary); box-shadow:var(--pk-card-shadow); transform:none; }
+.pk-app-shell .pk-dashboard .pk-order-card.pk-clickable-order {
+  border: 1px solid var(--pk-border);
+  box-shadow: var(--pk-card-shadow);
+  transform:none;
+  transition:border-color 120ms ease;
+  min-width:0;
+  overflow-wrap:anywhere;
+  padding:16px;
+}
+@media (hover:hover) {
+  .pk-app-shell .pk-dashboard .pk-order-card.pk-clickable-order:hover { border-color:var(--blue-primary); }
+}
+.pk-app-shell .pk-dashboard .pk-order-card.pk-clickable-order:active,
+.pk-app-shell .pk-dashboard .pk-order-card.pk-clickable-order:focus-visible { border-color:var(--blue-primary); }
+.pk-app-shell :is(.pk-input,.pk-textarea):not(:focus):not([aria-invalid="true"]) { border-color:var(--pk-border); }
+.pk-app-shell .pk-btn-outline:not(:disabled), .pk-app-shell .pk-btn-ghost:not(:disabled) { border-color:var(--pk-border); }
+/* Do not draw a second surrounding card around orders, favorites or reviews. */
+.pk-app-shell .pk-dashboard .pk-profile-panel { min-width:0; background:transparent; padding:0; border:0; box-shadow:none; }
+.pk-app-shell .pk-dashboard .pk-order-list { display:grid; gap:12px; min-width:0; }
+.pk-app-shell .pk-profile-empty { display:grid; justify-items:center; align-content:center; min-height:180px; gap:8px; padding:24px 16px; text-align:center; }
+.pk-app-shell .pk-profile-empty .pk-pika-empty { width:88px; margin:0; }
+.pk-app-shell .pk-profile-empty p { max-width:330px; margin:0; font-size:14px; line-height:1.4; color:#66635f; }
+/* Sticky tab bar uses the same header height variable as the navbar. */
+.pk-app-shell .pk-dashboard .pk-dashboard-tabs { position:sticky; top:calc(var(--pk-header-height,72px) + 8px); z-index:8; align-self:start; background:#fff; min-width:0; border:1px solid var(--pk-border); box-shadow:var(--pk-card-shadow); }
+.pk-app-shell .pk-dashboard .pk-dashboard-tabs button { min-width:0; min-height:48px; gap:4px; padding:8px 3px; line-height:1.2; }
+@media (max-width:640px) {
+  .pk-app-shell .pk-dashboard .pk-dashboard-tabs button { font-size:12px; min-height:50px; }
+  .pk-app-shell .pk-dashboard .pk-dashboard-tabs button svg { width:17px; height:17px; }
+}
+/* Match the specificity of the previous marketplace rules for review cards. */
+.pk-app-shell .pk-dashboard :is(.rv-review-item,.rv-summary),
+.pk-app-shell .pk-dashboard :is(.rv-review-item,.rv-summary):hover {
+  border-color:var(--pk-border); box-shadow:var(--pk-card-shadow); transform:none;
+}

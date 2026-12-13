@@ -43,7 +43,7 @@ function Preview({ file, onRemove }) {
   );
 }
 
-export default function BriefFiles({ files, onChange }) {
+export default function BriefFiles({ files, onChange, label = "Lampiran brief (opsional)", disabled = false }) {
   const input = useRef(null);
   const replace = useRef(false);
   const [error, setError] = useState("");
@@ -65,9 +65,9 @@ export default function BriefFiles({ files, onChange }) {
     onChange(next);
   }
   return (
-    <div>
+    <fieldset disabled={disabled} style={{border:0,padding:0,margin:0,minWidth:0}}>
       <label className="pk-label" htmlFor="brief-references">
-        Lampiran brief (opsional)
+        {label}
       </label>
       <p className="brief-file-help">
         Tambahkan gambar referensi atau dokumen brief. Maks. 3 file · 5 MB per
@@ -107,6 +107,6 @@ export default function BriefFiles({ files, onChange }) {
         )}
       </div>
       {error && <p role="alert">{error}</p>}
-    </div>
+    </fieldset>
   );
 }

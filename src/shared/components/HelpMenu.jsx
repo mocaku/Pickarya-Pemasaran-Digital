@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react"
 import { FiHelpCircle, FiHeadphones, FiYoutube, FiExternalLink } from "react-icons/fi"
 import { SUPPORT_LINKS, customerServiceLink } from "../constants/support"
 import "./helpMenu.css"
+import Pika from "./Pika"
 
 export default function HelpMenu({ currentPage, isLoggedIn, role, currentUser }) {
   const [open, setOpen] = useState(false)
@@ -43,7 +44,7 @@ export default function HelpMenu({ currentPage, isLoggedIn, role, currentUser })
       </button>
       {open && (
         <div id="pk-help-panel" className="pk-help-panel" aria-label="Pusat bantuan">
-          <h2>Pusat Bantuan</h2>
+          <div className="pk-pika-help-heading"><div><h2>Pusat Bantuan</h2><p>Butuh bantuan? Pika siap!</p></div><Pika mood="confused" /></div>
           <a className="pk-help-item" href={customerServiceLink(isLoggedIn ? currentUser : null)}
             target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)}>
             <FiHeadphones aria-hidden="true" />

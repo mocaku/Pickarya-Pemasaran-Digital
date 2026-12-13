@@ -90,3 +90,138 @@
 .rv-card [role="alert"] {
   color: #a83238;
 }
+/* Review 07 */
+.pk-app-shell .pk-dashboard .pk-profile-content.rv-profile-content { background:transparent; border:0; padding:0; box-shadow:none; }
+.pk-app-shell .rv-card { border:1px solid #c9c3ba; box-shadow:none; border-radius:18px; background:white; gap:14px; }
+.pk-app-shell .pk-dashboard .rv-card { border-color:#c9c3ba; box-shadow:none; }
+.pk-app-shell .pk-dashboard .rv-card:hover { border-color:#c9c3ba; box-shadow:none; }
+.pk-app-shell .pk-reviews { gap:16px; }
+.rv-summary { text-align:center; }
+.rv-caption { color:#65717e; font-size:13px; line-height:1.5; }
+.rv-average { display:flex; align-items:baseline; justify-content:center; gap:5px; line-height:1; }
+.rv-average strong { font-size:clamp(56px,10vw,76px); font-family:Fredoka,sans-serif; font-weight:600; }
+.rv-average span { font-size:24px; color:#65717e; }
+.rv-stars-centered { display:block; width:max-content; margin-inline:auto; position:relative; color:#d8d1c4; font-size:30px; letter-spacing:3px; line-height:1.3; }
+.rv-stars-centered span:last-child { color:#d49b18; position:absolute; inset:0 auto 0 0; overflow:hidden; white-space:nowrap; }
+.rv-distribution { display:grid; gap:9px; border-top:1px solid #ddd5cb; padding-top:16px; }
+.rv-distribution>div { display:grid; grid-template-columns:32px 1fr 24px; align-items:center; gap:8px; font-size:13px; }
+.rv-track { background:#ede9e3; border-radius:99px; height:8px; overflow:hidden; }
+.rv-track>span { display:block; height:100%; border-radius:99px; background:#f2c94c; }
+.rv-thumbnail { display:block; width:100px; max-width:100%; }
+.rv-thumbnail img { display:block; width:100%; height:85px; object-fit:contain; border:1px solid #ddd; }
+.rv-card summary.pk-btn { list-style:none; width:100%; cursor:pointer; }
+.rv-card summary::-webkit-details-marker { display:none; }
+.rv-card blockquote { background:#edf5fc; border-radius:8px; padding:12px; }
+.rv-form-page { display:grid; gap:16px; }
+.rv-form-page .pk-heading-main { margin-bottom:4px; }
+.rv-order-info { display:flex; align-items:center; gap:12px; }
+.rv-order-info img { width:75px; height:65px; object-fit:contain; }
+.rv-rating-input { text-align:center; }
+.rv-rating-input legend { font-size:17px; font-weight:700; width:100%; }
+.rv-card .rv-star span { font-size:32px; color:#b68212; }
+.rv-rating-input>div { display:flex; justify-content:center; }
+.rv-rating-input .rv-star { width:clamp(36px,11vw,50px); height:50px; }
+.rv-upload { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; padding:14px; border:1px dashed #9ab6d1; background:#f4f8fc; border-radius:12px; color:#255a94; cursor:pointer; font-weight:700; }
+.rv-photo-preview { display:flex; align-items:flex-start; gap:10px; margin:8px 0; }
+.rv-photo-preview img { width:100px; height:85px; object-fit:contain; }
+.rv-order-action { display:grid; gap:8px; margin-top:12px; }
+.rv-order-action .pk-btn { width:100%; white-space:normal; }
+.rv-inline-rating { display:flex; align-items:center; gap:5px; font-weight:700; font-size:14px; margin:4px 0; }
+.rv-inline-rating span { color:#b68212; }
+.rv-inline-rating small { color:#65717e; font-size:12px; font-weight:500; }
+.rv-public { margin-top:28px; }
+.rv-revision-file { display:grid; gap:6px; margin-bottom:10px; overflow-wrap:anywhere; }
+.rv-revision-file img { width:100px; height:85px; object-fit:contain; border:1px solid #ddd; border-radius:8px; }
+
+.rv-card input[hidden] { display:none; }
+.rv-thumbnail { padding:0; border:0; background:transparent; cursor:pointer; }
+.rv-photo-dialog { margin:auto; max-width:min(92vw,680px); max-height:90dvh; border:1px solid #c9c3ba; border-radius:16px; padding:16px; background:white; color:#303030; }
+.rv-photo-dialog::backdrop { background:rgb(0 0 0 / 55%); }
+.rv-photo-dialog img { display:block; max-width:100%; max-height:65dvh; margin:12px auto; object-fit:contain; }
+.rv-photo-dialog .pk-btn { margin-left:auto; }
+
+.pk-app-shell .rv-card:hover { transform:none; border-color:#c9c3ba; box-shadow:none; }
+
+/* Revision 08 — explicit spacing, no inherited card-inside-card. */
+.pk-app-shell .pk-reviews { display:grid; gap:12px; min-width:0; align-content:start; }
+.pk-app-shell .rv-list-heading { margin:0; padding:0 2px; font-size:19px; font-weight:600; line-height:1.25; overflow-wrap:anywhere; }
+.pk-app-shell .rv-public .rv-list-heading { margin-bottom:10px; }
+.pk-app-shell .rv-review-item { display:grid; align-content:start; gap:8px; padding:14px 16px; border:1px solid var(--pk-border); border-radius:16px; box-shadow:var(--pk-card-shadow); }
+.pk-app-shell .rv-review-item:hover { border-color:var(--pk-border); box-shadow:var(--pk-card-shadow); }
+.pk-app-shell .rv-review-item :is(h3,p,blockquote) { margin:0; }
+.pk-app-shell .rv-card-header { display:flex; align-items:flex-start; justify-content:space-between; gap:8px; min-width:0; }
+.pk-app-shell .rv-card-identity { display:grid; gap:2px; flex:1; min-width:0; }
+.pk-app-shell .rv-card-identity h3 { font-family:var(--pk-reading-font); font-size:15px; font-weight:800; line-height:1.25; overflow-wrap:anywhere; }
+.pk-app-shell .rv-card-identity .rv-card-product { font-size:12px; line-height:1.35; color:var(--blue-dark); font-weight:650; overflow-wrap:anywhere; }
+.pk-app-shell .rv-card-date { font-size:11px; line-height:1.4; white-space:nowrap; flex-shrink:0; color:#65717e; }
+.pk-app-shell .rv-review-item .rv-score { font-size:20px; line-height:1.05; letter-spacing:1px; color:#b17a10; }
+.pk-app-shell .rv-review-item .rv-comment { font-size:14px; line-height:1.45; }
+.pk-app-shell .rv-review-item .rv-thumbnail { width:84px; justify-self:start; }
+.pk-app-shell .rv-review-item .rv-thumbnail img { height:72px; border-color:var(--pk-border); border-radius:9px; }
+.pk-app-shell .rv-review-item blockquote { display:grid; gap:3px; padding:9px 11px; font-size:13px; line-height:1.4; }
+.pk-app-shell .rv-review-item blockquote strong { color:var(--blue-dark); font-size:12px; }
+.pk-app-shell .rv-review-item summary.pk-btn { min-height:38px; height:auto; padding:7px 12px; font-size:13px; }
+.pk-app-shell .rv-review-item details form { gap:8px; }
+.pk-app-shell .rv-summary { padding:18px; gap:8px; border:1px solid var(--pk-border); box-shadow:var(--pk-card-shadow); }
+.pk-app-shell .rv-summary .rv-caption { margin:0; }
+.pk-app-shell .rv-summary .rv-average strong { font-size:clamp(46px,8vw,62px); }
+.pk-app-shell .rv-summary .rv-average span { font-size:21px; }
+.pk-app-shell .rv-summary .rv-stars-centered { font-size:25px; line-height:1.1; }
+.pk-app-shell .rv-summary .rv-distribution { gap:6px; padding-top:10px; }
+.pk-app-shell .rv-summary .rv-distribution>div { line-height:1.25; }
+.pk-app-shell .rv-public-compact { margin-top:24px; }
+.pk-app-shell .rv-compact-card { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:14px 16px; border:1px solid var(--pk-border); border-radius:16px; }
+.pk-app-shell .rv-compact-rating { display:grid; gap:3px; min-width:0; }
+.pk-app-shell .rv-compact-rating p { margin:0; font-size:12px; line-height:1.35; }
+.pk-app-shell .rv-compact-score { display:flex; align-items:baseline; gap:4px; font-size:18px; line-height:1.2; white-space:nowrap; }
+.pk-app-shell .rv-compact-score>span { color:#b17a10; font-size:22px; }
+.pk-app-shell .rv-compact-score strong { font-size:24px; font-weight:800; }
+.pk-app-shell .rv-compact-score small { font-size:14px; color:#65717e; }
+.pk-app-shell .rv-public-link { display:flex; align-items:center; justify-content:flex-end; gap:3px; font-size:13px; font-weight:750; color:var(--blue-dark); min-height:44px; text-align:right; }
+.pk-app-shell .rv-public-link svg { flex-shrink:0; }
+.pk-app-shell .rv-public-link:hover { text-decoration:underline; }
+.pk-app-shell .rv-public-page { display:grid; gap:14px; align-content:start; }
+.pk-app-shell .rv-public-page .pk-heading-main { margin-bottom:2px; }
+.pk-app-shell .rv-public-page .pk-heading-main .pk-icon-btn { flex-shrink:0; }
+@media (max-width:400px) {
+  .pk-app-shell .rv-review-item { padding:12px 14px; gap:7px; }
+  .pk-app-shell .rv-compact-card { padding:12px; }
+  .pk-app-shell .rv-public-link { font-size:12px; }
+}
+
+
+/* Revision 11 — artist reply: compact inline editor, no redundant toggle. */
+.pk-app-shell .rv-review-item .rv-reply-trigger,
+.pk-app-shell .rv-review-item .rv-reply-actions .pk-btn {
+  min-height: 44px;
+  height: auto;
+  padding: 8px 12px;
+  font-size: 13px;
+  line-height: 1.3;
+  white-space: normal;
+  min-width: 0;
+  width: 100%;
+}
+.pk-app-shell .rv-review-item .rv-reply-form {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  border-top: 1px solid var(--pk-border, #c9c4bc);
+  padding-top: 10px;
+}
+.pk-app-shell .rv-review-item .rv-reply-form label {
+  font-size: 13px;
+  font-weight: 700;
+}
+.pk-app-shell .rv-review-item .rv-reply-form textarea {
+  box-sizing: border-box;
+  min-height: 82px;
+  font-size: 14px;
+  font-weight: 400;
+  resize: vertical;
+}
+.pk-app-shell .rv-review-item .rv-reply-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+  gap: 8px;
+}

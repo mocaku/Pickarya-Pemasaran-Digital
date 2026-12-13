@@ -11,6 +11,8 @@ import Reviews from "../../reviews/Reviews"
 
 function ProfilePage({
 favorites,
+acceptingNewOrders,
+onAvailabilityChange,
 onProfileSaved,
 role = "buyer",
 currentUser = null,
@@ -99,6 +101,18 @@ onConfirm={() => { setShowLogoutPopup(false); onLogout() }}
           setShowDeletePopup={setShowDeletePopup}
           setShowLogoutPopup={setShowLogoutPopup}
         />
+        {role === "artist" && <section className="pk-card pk-availability-card" aria-label="Penerimaan pesanan baru">
+          <div>
+            <h2>Status penerimaan pesanan</h2>
+            <p className={`pk-availability-label ${acceptingNewOrders === true ? "is-open" : acceptingNewOrders === false ? "is-closed" : "is-unknown"}`} role="status">
+              <span aria-hidden="true" />
+              {acceptingNewOrders === false ? "Sedang tidak menerima pesanan baru" : acceptingNewOrders === true ? "Sedang menerima pesanan baru" : "Status belum tersedia"}
+            </p>
+            <small>Pesanan yang sudah diajukan tetap dapat diproses.</small>
+          </div>
+          <button type="button" role="switch" aria-label="Menerima pesanan baru" aria-checked={acceptingNewOrders === true} disabled={!onAvailabilityChange} onClick={()=>onAvailabilityChange?.(acceptingNewOrders === false)} className="pk-availability-switch"><span/></button>
+          {!onAvailabilityChange && <small>Pengaturan ini menunggu integrasi backend.</small>}
+        </section>}
         <ProfileSidebar
           role={role}
           activeSidebar={tab}
@@ -108,7 +122,7 @@ onConfirm={() => { setShowLogoutPopup(false); onLogout() }}
         />
       </>
     )}
-    <div className={isDetail ? "pk-profile-content order-detail-open" : "pk-profile-content"}>
+    <div className={isDetail ? "pk-profile-content order-detail-open" : tab === "portfolio" ? "pk-profile-content" : "pk-profile-panel"}>
       {role === "artist" && tab === "portfolio" && (
         <ArtistPortfolioPage
           portfolio={artistPortfolio}
@@ -120,23 +134,12 @@ onConfirm={() => { setShowLogoutPopup(false); onLogout() }}
         />
       )}
 
-      {role === "buyer" &&
-  tab === "orders" &&
-  activeOrderStatus === "completed" &&
-  !isDetail && (
-    <button
-      type="button"
-      className="pk-btn pk-btn-outline"
-      onClick={() => setActiveSidebar("reviews")}
-    >
-      Buka ulasan pesanan selesai
-    </button>
-  )}
-
       {tab === "orders" && (
         <ProfileOrders
           role={role}
           currentArtist={currentArtist}
+          currentUser={currentUser}
+          onViewReviews={() => { setActiveSidebar("reviews"); setCurrentPage("profile") }}
           currentPage={currentPage}
           selectedOrder={selectedOrder}
           activeOrderStatus={activeOrderStatus}

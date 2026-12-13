@@ -385,8 +385,12 @@ input:focus, textarea:focus, select:focus {
   cursor: pointer;
   position: relative;
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
 .pk-artist-card-media {
+  flex-shrink: 0;
   position: relative;
   height: 168px;
   background: linear-gradient(135deg, var(--yellow-soft), rgba(255,255,255,0.62));
@@ -394,9 +398,16 @@ input:focus, textarea:focus, select:focus {
 }
 .pk-artist-card .pk-portfolio-img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.34s ease, filter 0.34s ease; }
 .pk-artist-card:hover .pk-portfolio-img { transform: scale(1.055); filter: saturate(1.08); }
-.pk-artist-card-body { padding: 14px 16px 16px; }
+.pk-artist-card-body { padding: 14px 16px 16px; display: flex; flex: 1; min-width: 0; }
 .pk-artist-name { font-size: 15.5px; font-weight: 850; color: var(--text-dark); margin-bottom: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pk-artist-meta { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+/* Rev 14: rating sits next to the username; badge stays at the bottom. */
+.pk-artist-meta { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; flex: 1; min-width: 0; }
+.pk-artist-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 6px 10px; width: 100%; min-width: 0; }
+.pk-artist-heading .pk-artist-name { margin: 0; white-space: normal; overflow-wrap: anywhere; line-height: 1.4; }
+.pk-artist-heading .rv-inline-rating { margin: 0; white-space: nowrap; justify-self: end; line-height: 1.4; }
+.pk-artist-meta > .pk-availability-label { margin: 0; }
+.pk-artist-meta > .pk-badge { align-self: flex-start; margin-top: auto; flex-shrink: 0; }
+.pk-artist-meta .pk-tag { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .pk-artist-tags { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
 .pk-tag {
   display: inline-flex;
@@ -425,7 +436,7 @@ input:focus, textarea:focus, select:focus {
 }
 .pk-badge-beginner { background: var(--mint-soft); color: #3A7A34; }
 .pk-badge-intermediate { background: var(--yellow-soft); color: #8A6500; }
-.pk-badge-professional { background: var(--blue-soft); color: var(--blue-dark); }
+.pk-badge-professional { background: #EDE2FA; color: #7544A6; }
 .pk-portfolio-img { width: 100%; height: 100%; object-fit: contain; }
 
 /* FILTER */

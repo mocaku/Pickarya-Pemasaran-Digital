@@ -31,8 +31,6 @@ export default function ArtistPortfolioUploadPage({
     })),
   )
 
-  const [min, setMin] = useState(initialPortfolio?.durationMin || "1")
-  const [max, setMax] = useState(initialPortfolio?.durationMax || "2")
   const [error, setError] = useState("")
   const [busy, setBusy] = useState(false)
   const [preview, setPreview] = useState(null)
@@ -99,14 +97,6 @@ export default function ArtistPortfolioUploadPage({
       return
     }
 
-    const validDays = [min, max].every(
-      n => Number.isSafeInteger(Number(n)) && Number(n) > 0,
-    )
-
-    if (!validDays || Number(max) < Number(min)) {
-      setError("Periksa estimasi pengerjaan. Durasi akhir harus sama atau lebih lama dari durasi awal.")
-      return
-    }
 
     setBusy(true)
     setError("")
@@ -134,8 +124,9 @@ export default function ArtistPortfolioUploadPage({
         ...initialPortfolio,
         id: initialPortfolio?.id || crypto.randomUUID(),
         title: initialPortfolio?.title || "Portofolio",
-        durationMin: String(min),
-        durationMax: String(max),
+        // Preserve legacy backend fields until its schema is updated.
+        durationMin: initialPortfolio?.durationMin || "1",
+        durationMax: initialPortfolio?.durationMax || "2",
         pages: saved,
         products: initialPortfolio?.products || [],
       })
@@ -226,29 +217,7 @@ export default function ArtistPortfolioUploadPage({
           ))}
         </div>
 
-        <fieldset>
-          <legend>Estimasi pengerjaan (hari)</legend>
-          <div className="porto-days">
-            {[
-              ["Dari", min, setMin],
-              ["Sampai", max, setMax],
-            ].map(([label, value, setValue]) => (
-              <label key={label}>
-                {label}
-                <input
-                  className="pk-input"
-                  type="number"
-                  min="1"
-                  step="1"
-                  required
-                  disabled={busy}
-                  value={value}
-                  onChange={event => setValue(event.target.value)}
-                />
-              </label>
-            ))}
-          </div>
-        </fieldset>
+
 
         {error && <p role="alert">{error}</p>}
 

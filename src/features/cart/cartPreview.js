@@ -1,4 +1,5 @@
 import { previewArtistMatches, previewArtistName, previewArtistOwner } from "../../shared/utils/previewIdentity"
+import { assertPreviewSubmission } from "../../shared/utils/orderTerms"
 import { artists } from "../marketplace/data/artists"
 
 function buyer() {
@@ -61,6 +62,7 @@ export async function submitItem(item) {
   const user = buyer()
 
   item = { ...item, artistName: previewArtistName(item), artistUserId: item.artistUserId ?? previewArtistOwner(item)?.id }
+  assertPreviewSubmission(item)
   await access("readwrite", store =>
     store.put({ ...item, state: "submitted" })
   )

@@ -1,5 +1,7 @@
+import { PublicArtistReviewsPage } from "./features/reviews/PublicArtistReviews"
+import ReviewFormPage from "./features/reviews/ReviewFormPage"
 import "./pickarya-ui.css"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { previewArtistEntry, previewArtistMatches } from "./shared/utils/previewIdentity"
 import Header from "./shared/components/Header"
 import Toast from "./shared/components/Toast"
@@ -52,6 +54,10 @@ import { getCurrentArtistInfo } from "./shared/utils/userHelpers"
 
 import LikedPortfolioPage from "./features/marketplace/pages/LikedPortfolioPage"
 import "./shared/styles/marketplaceTheme.css"
+import "./shared/styles/pikaTheme.css"
+import "./shared/styles/refinementTheme.css"
+import "./shared/styles/orderTerms.css"
+import { previewTerms, acceptingOrders, setPreviewAvailability, validDeadline } from "./shared/utils/orderTerms"
 
 function publication(portfolio) {
   return JSON.stringify([
@@ -200,6 +206,10 @@ return {}
 const [selectedProduct, setSelectedProduct] = useState(null)
 const [quantity, setQuantity] = useState("")
 const [description, setDescription] = useState("")
+const [requestedDeadline, setRequestedDeadline] = useState("")
+const [, refreshAvailability] = useState(0)
+const [ratingSort, setRatingSort] = useState(false)
+const [onlyAccepting, setOnlyAccepting] = useState(false)
 const [showError, setShowError] = useState(false)
 
 const [orders, setOrders] = useState([])
@@ -288,6 +298,8 @@ return {}
 }
 })
 
+const accountProfilesRef = useRef(accountProfiles)
+
 const currentAccountProfileKey =
 currentUser?.id ||
 currentUser?.email ||
@@ -307,23 +319,19 @@ const profilePhotoPosition =
 currentAccountProfile.profilePhotoPosition || { x: 0, y: 0 }
 
 const updateAccountProfile = (field, value) => {
-setAccountProfiles((prevProfiles) => {
-const nextProfiles = {
-...prevProfiles,
-[currentAccountProfileKey]: {
-...(prevProfiles[currentAccountProfileKey] || {}),
-[field]: value,
-},
-}
-
-  localStorage.setItem(
-    "pickaryaAccountProfiles",
-    JSON.stringify(nextProfiles)
-  )
-
-  return nextProfiles
-})
-
+  const prevProfiles = accountProfilesRef.current
+  const nextProfiles = {
+    ...prevProfiles,
+    [currentAccountProfileKey]: { ...(prevProfiles[currentAccountProfileKey] || {}), [field]: value },
+  }
+  // Persist outside React's updater so upload errors can be handled by the form.
+  try {
+    localStorage.setItem("pickaryaAccountProfiles", JSON.stringify(nextProfiles))
+  } catch {
+    throw new Error("Penyimpanan foto atau profil penuh/tidak tersedia. Coba lagi.")
+  }
+  accountProfilesRef.current = nextProfiles
+  setAccountProfiles(nextProfiles)
 }
 
 const setPhone = (value) => {
@@ -361,17 +369,12 @@ setPublishedArtists((prevArtists) =>
 }
 
 const setProfilePhotoUrl = async (value) => {
-updateAccountProfile("profilePhotoUrl", value)
-syncPublishedArtistProfile({ profilePhotoUrl: value })
-
-// ✅ simpan ke database kalau artist
-if (role === 'artist' && artistId) {
-try {
-await updateProfilePhoto(artistId, value)
-} catch {
-console.error("Gagal simpan foto profil ke database")
-}
-}
+  // Use the existing artist endpoint; do not claim success on a failed response.
+  if (role === "artist" && artistId && import.meta.env.VITE_API_URL) {
+    await updateProfilePhoto(artistId, value)
+  }
+  updateAccountProfile("profilePhotoUrl", value)
+  syncPublishedArtistProfile({ profilePhotoUrl: value })
 }
 
 const setProfilePhotoPosition = (value) => {
@@ -477,6 +480,7 @@ setOrders(data)
 
 useEffect(() => {
 window.scrollTo({ top: 0, behavior: 'instant' })
+setShowFilter(false)
 }, [currentPage])
 
 const showToast = (msg, duration = 3000) => {
@@ -511,32 +515,32 @@ const artistLevels = ARTIST_LEVELS
 
 const toggleCategory = (cat) => {
 if (selectedCategories.includes(cat)) {
-setSelectedCategories(selectedCategories.filter((c) => c !== cat))
+setSelectedCategories(old => old.filter(c => c !== cat))
 } else {
-setSelectedCategories([...selectedCategories, cat])
+setSelectedCategories(old => [...old, cat])
 }
 }
 
 const removeCategory = (cat) => {
-setSelectedCategories(selectedCategories.filter((c) => c !== cat))
+setSelectedCategories(old => old.filter(c => c !== cat))
 }
 
 const toggleLevel = (level) => {
 if (selectedLevels.includes(level)) {
-setSelectedLevels(selectedLevels.filter((item) => item !== level))
+setSelectedLevels(old => old.filter(item => item !== level))
 } else {
-setSelectedLevels([...selectedLevels, level])
+setSelectedLevels(old => [...old, level])
 }
 }
 
 const removeLevel = (level) => {
-setSelectedLevels(selectedLevels.filter((item) => item !== level))
+setSelectedLevels(old => old.filter(item => item !== level))
 }
 
 
 
 const catalogEntry = import.meta.env.VITE_API_URL ? entry => entry : previewArtistEntry
-const marketplaceArtists = artistList.length > 0
+const rawMarketplaceArtists = artistList.length > 0
 ? artistList.filter(
 (artist) => !isSameArtistByKeys(artist, deletedArtistKeys)
 )
@@ -553,6 +557,8 @@ catalogEntry(publishedArtist).name === artist.name
 ].filter(
 (artist) => !isSameArtistByKeys(artist, deletedArtistKeys)
 )
+
+const marketplaceArtists = rawMarketplaceArtists.map(artist => ({...artist, acceptingOrders: acceptingOrders(artist)}))
 
 const currentLikedUserKey =
 currentUser?.id ||
@@ -650,7 +656,8 @@ return {
   profilePhotoPosition,
   level: currentUser?.artistLevel || "beginner",
   rating: 0,
-  duration: `${portfolio.durationMin}-${portfolio.durationMax} hari`,
+  // Legacy duration fields remain in the API payload only.
+  publishedAt: new Date().toISOString(),
   tags: [
     ...new Set(
       portfolioProducts.map((product) =>
@@ -806,7 +813,7 @@ const matchLevel =
   selectedLevels.length === 0 ||
   selectedLevels.includes(artist.level)
 
-return matchSearch && matchCategory && matchLevel
+return matchSearch && matchCategory && matchLevel && (!onlyAccepting || artist.acceptingOrders === true)
 
 })
 
@@ -828,6 +835,7 @@ setInitialFiles([])
 setSelectedProduct(null)
 setQuantity("")
 setDescription("")
+setRequestedDeadline("")
 setShowError(false)
 }
 setCurrentPage(page)
@@ -849,6 +857,7 @@ setSelectedArtist(artist)
 setSelectedProduct(product || null)
 setQuantity(String(item.quantity))
 setDescription(item.description)
+setRequestedDeadline(item.requestedDeadline || "")
 setShowError(false)
 setCurrentPage("brief")
 }
@@ -863,7 +872,9 @@ if (!selectedProduct || !Number.isSafeInteger(Number(quantity)) || Number(quanti
 setShowError(true)
 return
 }
-const draft = { artistId: selectedArtist._id || selectedArtist.id, artistName: selectedArtist.name,
+if (previewTerms && !validDeadline(requestedDeadline)) throw new Error("Pilih ekspektasi deadline yang valid.")
+if (mode === "direct" && acceptingOrders(selectedArtist) === false) throw new Error("Artist sedang tidak menerima pesanan baru.")
+const draft = { ...(previewTerms && { requestedDeadline }), artistId: selectedArtist._id || selectedArtist.id, artistName: selectedArtist.name,
 ...(!import.meta.env.VITE_API_URL && { artistUserId: selectedArtist.artistUserId }),
 product: selectedProduct.tag,
     productCoverImageUrl: selectedProduct.coverImageUrl || "",
@@ -888,13 +899,15 @@ page = (
        setShowFilter={setShowFilter}
        categories={categories}
        selectedCategories={selectedCategories}
-       toggleCategory={toggleCategory}
+       setSelectedCategories={setSelectedCategories}
        removeCategory={removeCategory}
        artistLevels={artistLevels}
        selectedLevels={selectedLevels}
-       toggleLevel={toggleLevel}
+       setSelectedLevels={setSelectedLevels}
        removeLevel={removeLevel}
        filteredArtists={filteredArtists}
+       ratingSort={ratingSort} setRatingSort={setRatingSort}
+       onlyAccepting={onlyAccepting} setOnlyAccepting={setOnlyAccepting}
        searchQuery={searchQuery}
        openDetail={openDetail}
      />
@@ -911,6 +924,7 @@ case "detail":
   page = (
     <ArtistDetailPage
       selectedArtist={selectedArtist}
+      onOpenReviews={() => setCurrentPage("artistReviews")}
       portfolioIndex={portfolioIndex}
       setPortfolioIndex={setPortfolioIndex}
       isLoggedIn={isLoggedIn}
@@ -930,6 +944,10 @@ case "detail":
   )
   break
 
+case "artistReviews":
+  page = <PublicArtistReviewsPage artist={selectedArtist} onBack={() => setCurrentPage("detail")} />
+  break
+
 case "brief":
   page = (
     <BriefPage
@@ -940,6 +958,8 @@ case "brief":
       setQuantity={setQuantity}
       description={description}
       setDescription={setDescription}
+      requestedDeadline={requestedDeadline}
+      setRequestedDeadline={setRequestedDeadline}
       handleSubmitBrief={handleSubmitBrief}
       editing={!!editingBrief}
       initialFiles={initialFiles}
@@ -954,6 +974,8 @@ case "profile":
   page = (
     <ProfilePage
       role={role}
+      acceptingNewOrders={previewTerms && currentUser?.role === "artist" ? acceptingOrders({artistUserId:currentUser.id}) : currentArtist?.acceptingOrders}
+      onAvailabilityChange={previewTerms ? value => { try { setPreviewAvailability(currentUser,value); refreshAvailability(n=>n+1); showToast(value ? "Kamu menerima pesanan baru" : "Penerimaan pesanan baru dijeda") } catch (e) { showToast(e.message) } } : undefined}
       currentArtist={currentArtist}
       artistPortfolio={artistPortfolio && {
             ...artistPortfolio,
@@ -1021,6 +1043,14 @@ case "profile":
       updateRevisionLink={updateRevisionLink}
       currentUser={currentUser}
     />
+  )
+  break
+
+case "reviewForm":
+  page = role === "buyer" && currentUser && (
+    <ReviewFormPage order={orderWithCover(selectedOrder, marketplaceArtists)} user={currentUser}
+      onBack={() => setCurrentPage("orderDetail")}
+      onSaved={() => { showToast("Ulasan berhasil dikirim", 5000); setCurrentPage("orderDetail") }} />
   )
   break
 

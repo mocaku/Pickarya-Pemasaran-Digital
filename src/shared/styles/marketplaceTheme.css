@@ -99,8 +99,6 @@
 .pk-app-shell :is(.pk-marketplace-home, .pk-dashboard) .pk-artist-card-media { background: #eef1f5; aspect-ratio: 16 / 10; height: auto; }
 .pk-app-shell :is(.pk-marketplace-home, .pk-dashboard) .pk-artist-card-body { padding: 16px; }
 .pk-app-shell :is(.pk-marketplace-home, .pk-dashboard) .pk-artist-name { font-size: 16px; font-weight: 750; }
-.pk-app-shell :is(.pk-marketplace-home, .pk-dashboard) .pk-artist-meta { flex-wrap: wrap; }
-.pk-app-shell :is(.pk-marketplace-home, .pk-dashboard) .pk-artist-meta > div { flex-basis: 100% !important; }
 .pk-app-shell :is(.pk-marketplace-home, .pk-dashboard) .pk-tag, .pk-app-shell :is(.pk-marketplace-home, .pk-dashboard) .pk-badge { font-weight: 650; }
 .pk-app-shell :is(.pk-marketplace-home, .pk-dashboard) .pk-artist-card:hover { border-color: #a9c7e3; transform: none; box-shadow: 0 6px 18px rgb(35 46 61 / 10%); }
 

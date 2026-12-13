@@ -11,7 +11,7 @@ export default function Header({
   const isArtist = isLoggedIn && role === "artist"
   const showSearch = currentPage === "home" && !isArtist
   const cartActive = currentPage === "cart"
-  const profileActive = ["profile", "orderDetail", "revisionBrief", "revisionBriefView"].includes(currentPage)
+  const profileActive = ["profile", "orderDetail", "revisionBrief", "revisionBriefView", "reviewForm"].includes(currentPage)
 
   function handleLogoClick() {
     if (isArtist) {

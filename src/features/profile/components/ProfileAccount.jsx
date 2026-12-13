@@ -1,5 +1,5 @@
 import { useRef, useState } from "react"
-import { FiArrowLeft, FiEdit2, FiMoreVertical } from "react-icons/fi"
+import { FiArrowLeft, FiEdit2, FiMoreVertical, FiLock } from "react-icons/fi"
 import { normalizeWhatsApp, whatsappNationalPart, normalizeUsername, usernameError, WHATSAPP_HINT, USERNAME_HINT } from "../../../shared/utils/accountValidation"
 import WhatsAppInput from "../../../shared/components/WhatsAppInput"
 import AccountFieldHint from "../../../shared/components/AccountFieldHint"
@@ -33,6 +33,7 @@ function ProfileAccount({
   const [showMenu, setShowMenu] = useState(false)
   const [editing, setEditing] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [photoBusy, setPhotoBusy] = useState(false)
   const [errors, setErrors] = useState({})
   const [phoneDraft, setPhoneDraft] = useState("")
   const clearError = field => setErrors(prev => ({ ...prev, [field]: "", form: "" }))
@@ -48,25 +49,41 @@ function ProfileAccount({
     "Belum tersedia"
   const level = currentUser?.artistLevel
 
-  function handlePhotoChange(event) {
+  async function handlePhotoChange(event) {
     const file = event.target.files?.[0]
     event.target.value = ""
-
     if (!file) return
-
-    if (!file.type.startsWith("image/")) {
-      showToast("File harus berupa gambar")
+    if (!/^image\/(jpeg|png|webp)$/i.test(file.type)) {
+      showToast("Pilih foto JPG, PNG, atau WebP.")
       return
     }
-
-    const reader = new FileReader()
-    reader.onload = () => {
-      setProfilePhotoUrl(reader.result)
-      setProfilePhotoPosition({ x: 0, y: 0 })
-      showToast("Foto profil berhasil dipasang")
+    if (file.size > 15 * 1024 * 1024) {
+      showToast("Ukuran foto maksimal 15 MB.")
+      return
     }
-    reader.onerror = () => showToast("Foto gagal dibaca. Coba pilih lagi.")
-    reader.readAsDataURL(file)
+    setPhotoBusy(true)
+    const url = URL.createObjectURL(file)
+    try {
+      const image = new Image()
+      image.src = url
+      await image.decode()
+      const ratio = Math.min(1, 512 / Math.max(image.width, image.height))
+      const canvas = document.createElement("canvas")
+      canvas.width = Math.max(1, Math.round(image.width * ratio))
+      canvas.height = Math.max(1, Math.round(image.height * ratio))
+      const ctx = canvas.getContext("2d")
+      if (!ctx) throw new Error("Foto tidak dapat diproses.")
+      ctx.drawImage(image, 0, 0, canvas.width, canvas.height)
+      const result = canvas.toDataURL("image/webp", 0.86)
+      await setProfilePhotoUrl(result)
+      setProfilePhotoPosition({ x: 0, y: 0 })
+      showToast("Foto profil diperbarui.")
+    } catch (err) {
+      showToast(err.message || "Foto gagal diproses. Coba lagi.")
+    } finally {
+      URL.revokeObjectURL(url)
+      setPhotoBusy(false)
+    }
   }
 
   async function saveDetails(event) {
@@ -209,30 +226,20 @@ function ProfileAccount({
             <input
               ref={fileInputRef}
               type="file"
-              accept="image/*"
+              accept="image/jpeg,image/png,image/webp"
               onChange={handlePhotoChange}
               hidden
             />
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              aria-label="Edit foto profil"
-              style={{
-                position: "absolute",
-                bottom: 0,
-                right: 0,
-                width: 32,
-                height: 32,
-                borderRadius: "50%",
-                background: "var(--blue-primary)",
-                border: "none",
-                cursor: "pointer",
-                display: "grid",
-                placeItems: "center",
-                boxShadow: "var(--shadow-sm)",
-              }}
+              className="pk-avatar-edit"
+              aria-label={photoBusy ? "Memproses foto profil" : "Edit foto profil"}
+              title="Edit foto profil"
+              disabled={photoBusy}
+              aria-busy={photoBusy}
             >
-              <FiEdit2 size={14} color="white" />
+              {photoBusy ? <span className="pk-mini-spinner" aria-hidden="true" /> : <FiEdit2 size={16} aria-hidden="true" />}
             </button>
           </div>
 
@@ -260,8 +267,13 @@ function ProfileAccount({
               <AccountFieldHint id="profile-username-hint">{canEditUsername ? USERNAME_HINT : "Perubahan username menunggu integrasi backend."}</AccountFieldHint>
             </div>
             <div className="pk-edit-field">
-              <span className="pk-label">Email</span>
-              <p className="pk-edit-readonly">{email}</p>
+              <label className="pk-label" htmlFor="profile-email">Email</label>
+              <div className="pk-email-readonly-wrap">
+                <input id="profile-email" type="email" className="pk-input pk-email-readonly"
+                  value={email} readOnly aria-describedby="profile-email-hint" />
+                <FiLock size={17} aria-hidden="true" className="pk-email-lock" />
+              </div>
+              <AccountFieldHint id="profile-email-hint">Alamat email tidak dapat diubah.</AccountFieldHint>
             </div>
             <div className="pk-edit-field">
               <label className="pk-label" htmlFor="profile-phone">Nomor WhatsApp</label>

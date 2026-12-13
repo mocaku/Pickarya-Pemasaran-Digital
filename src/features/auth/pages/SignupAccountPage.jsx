@@ -89,6 +89,7 @@ function SignupAccountPage({ setCurrentPage, signupData, setSignupData }) {
     {" "}
     <button
       type="button"
+      className="pk-text-link"
       onClick={() => setCurrentPage("login")}
       style={{
         color: "var(--blue-primary)",

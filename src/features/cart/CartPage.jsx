@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react"
-import { FiArrowLeft, FiShoppingCart, FiTrash2 } from "react-icons/fi"
+import { FiArrowLeft, FiTrash2 } from "react-icons/fi"
 import { deleteItem, listCart, submitItem } from "./cartApi"
 import "./cart.css"
+import { formatDeadline, acceptingOrders, previewTerms, validDeadline } from "../../shared/utils/orderTerms"
+import Pika from "../../shared/components/Pika"
 
 export default function CartPage({ onEdit, onBrowse, onOrdersCreated }) {
   const [items, setItems] = useState(null)
@@ -196,7 +198,7 @@ export default function CartPage({ onEdit, onBrowse, onOrdersCreated }) {
 
       {items?.length === 0 && (
         <div className="pk-card pk-cart-empty">
-          <div className="pk-empty-icon"><FiShoppingCart aria-hidden="true" /></div>
+          <Pika mood="sad" className="pk-pika-empty" />
           <h2>Keranjangmu masih kosong</h2>
           <p className="pk-page-subtitle">
             Buka portofolio artist, pilih produk, lalu isi brief. Tekan{" "}
@@ -217,7 +219,7 @@ export default function CartPage({ onEdit, onBrowse, onOrdersCreated }) {
           <label>
             <input
               type="checkbox"
-              disabled={busy}
+              disabled={busy || acceptingOrders(item) === false || (previewTerms && !validDeadline(item.requestedDeadline))}
               checked={selected.includes(item.id)}
               onChange={(event) => toggleItem(item.id, event.target.checked)}
             />
@@ -225,6 +227,9 @@ export default function CartPage({ onEdit, onBrowse, onOrdersCreated }) {
           </label>
 
           <p className="pk-cart-item-meta">{item.quantity} unit · {item.price}</p>
+          {item.requestedDeadline && <p className="pk-cart-item-meta">Ekspektasi deadline: {formatDeadline(item.requestedDeadline)}</p>}
+          {previewTerms && !validDeadline(item.requestedDeadline) && <p className="pk-terms-unavailable">Lengkapi atau perbarui deadline melalui Edit Brief.</p>}
+          {acceptingOrders(item) === false && <p className="pk-terms-unavailable">Artist sedang tidak menerima pesanan baru.</p>}
           <p className="pk-cart-description">{item.description}</p>
 
           {item.files?.length > 0 && (
