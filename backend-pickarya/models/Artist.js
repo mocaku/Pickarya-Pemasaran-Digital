@@ -40,7 +40,7 @@ const artistSchema = new mongoose.Schema({
     }
   ],
   isPublished: { type: Boolean, default: false },
-  isAcceptingOrders: { type: Boolean, default: true },
+  acceptingOrders: { type: Boolean, default: true },
 
   // ✅ BARU: field phone & rekening
   phone: { type: String, default: '' },
