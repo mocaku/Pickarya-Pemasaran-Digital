@@ -1,4 +1,16 @@
 const mongoose = require('mongoose');
+const isOwner = async (req, res, next) => {
+  try {
+    const artist = await Artist.findById(req.params.id);
+    if (!artist) return res.status(404).json({ message: 'Artist tidak ditemukan' });
+    if (String(artist.userId) !== String(req.user.id)) {
+      return res.status(403).json({ message: 'Ini bukan akun kamu' });
+    }
+    next();
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
 
 const artistSchema = new mongoose.Schema({
   userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
@@ -28,6 +40,7 @@ const artistSchema = new mongoose.Schema({
     }
   ],
   isPublished: { type: Boolean, default: false },
+  isAcceptingOrders: { type: Boolean, default: true },
 
   // ✅ BARU: field phone & rekening
   phone: { type: String, default: '' },
