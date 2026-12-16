@@ -3,10 +3,8 @@ const router = express.Router();
 const Artist = require('../models/Artist');
 const authMiddleware = require('../Middleware/authmiddleware');
 
-const authMiddleware = require('../Middleware/authmiddleware');   // baris 4 (sudah ada)
-
 const isOwner = async (req, res, next) => {
-const PUBLIC_FIELDS = '-bankName -bankAccount -bankHolder -phone';
+
   try {
     const artist = await Artist.findById(req.params.id);
     if (!artist) return res.status(404).json({ message: 'Artist tidak ditemukan' });
@@ -18,6 +16,8 @@ const PUBLIC_FIELDS = '-bankName -bankAccount -bankHolder -phone';
     res.status(500).json({ message: err.message });
   }
 };
+
+const PUBLIC_FIELDS = '-bankName -bankAccount -bankHolder -phone';
 
 // GET semua artist yang sudah published      
 // // baris 7 (sudah ada)
