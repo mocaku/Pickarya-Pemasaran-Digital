@@ -3,15 +3,32 @@ const router = express.Router();
 const Artist = require('../models/Artist');
 const authMiddleware = require('../Middleware/authmiddleware');
 
+const authMiddleware = require('../Middleware/authmiddleware');   // baris 4 (sudah ada)
 
-// GET semua artist yang sudah published
+const isOwner = async (req, res, next) => {
+const PUBLIC_FIELDS = '-bankName -bankAccount -bankHolder -phone';
+  try {
+    const artist = await Artist.findById(req.params.id);
+    if (!artist) return res.status(404).json({ message: 'Artist tidak ditemukan' });
+    if (String(artist.userId) !== String(req.user.id)) {
+      return res.status(403).json({ message: 'Ini bukan akun kamu' });
+    }
+    next();
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
+
+// GET semua artist yang sudah published      
+// // baris 7 (sudah ada)
+
+
 // GET semua artist yang sudah published
 router.get('/', async (req, res) => {
   try {
     const { all } = req.query;
     const filter = all ? {} : { isPublished: true };
-    const artists = await Artist.find(filter).sort({ updatedAt: -1 });
-    
+    const artists = await Artist.find(filter).select(PUBLIC_FIELDS).sort({ updatedAt: -1 });
     const mapped = artists.map(a => ({
       ...a.toObject(),
       id: String(a._id),
@@ -26,7 +43,7 @@ router.get('/', async (req, res) => {
 // ✅ HARUS di atas /:id
 router.get('/user/:userId', async (req, res) => {
   try {
-    const artist = await Artist.findOne({ userId: req.params.userId });
+    const artist = await Artist.findById(req.params.id).select(PUBLIC_FIELDS);
     if (!artist) return res.status(404).json({ message: 'Artist tidak ditemukan' });
     res.json(artist);
   } catch (err) {
@@ -46,7 +63,7 @@ router.get('/:id', async (req, res) => {
 });
 
 // PUT upload/update portfolio
-router.put('/:id/portfolio', authMiddleware, async (req, res) => {
+router.put('/:id/portfolio', authMiddleware, isOwner, async (req, res) => {
   try {
     const { title, durationMin, durationMax, pages, products } = req.body;
 
@@ -81,7 +98,7 @@ router.put('/:id/portfolio', authMiddleware, async (req, res) => {
 });
 
 // PATCH publish portfolio
-router.patch('/:id/publish', authMiddleware, async (req, res) => {
+router.patch('/:id/publish', authMiddleware, isOwner, async (req, res) => {
   try {
     const artist = await Artist.findByIdAndUpdate(
       req.params.id,
@@ -95,7 +112,7 @@ router.patch('/:id/publish', authMiddleware, async (req, res) => {
 });
 
 // PATCH unpublish portfolio
-router.patch('/:id/unpublish', authMiddleware, async (req, res) => {
+router.patch('/:id/unpublish', authMiddleware, isOwner, async (req, res) => {
   try {
     const artist = await Artist.findByIdAndUpdate(
       req.params.id,
@@ -108,7 +125,7 @@ router.patch('/:id/unpublish', authMiddleware, async (req, res) => {
   }
 });
 // PATCH clear/reset portfolio (hapus konten tapi tidak hapus dokumen Artist)
-router.patch('/:id/clear', authMiddleware, async (req, res) => {
+router.patch('/:id/clear', authMiddleware, isOwner, async (req, res) => {
   try {
     const artist = await Artist.findByIdAndUpdate(
       req.params.id,
@@ -129,7 +146,7 @@ router.patch('/:id/clear', authMiddleware, async (req, res) => {
 });
 // Tambahkan di backend-pickarya/routes/artists.js
 // PATCH update profile (phone, bank)
-router.patch('/:id/profile', authMiddleware, async (req, res) => {
+router.patch('/:id/profile', authMiddleware, isOwner, async (req, res) => {
   try {
     const { phone, bankName, bankAccount, bankHolder } = req.body;
 
@@ -145,22 +162,10 @@ router.patch('/:id/profile', authMiddleware, async (req, res) => {
     res.status(500).json({ message: err.message });
   }
 });
-// PATCH update profile photo URL
-router.patch('/:id/photo', authMiddleware, async (req, res) => {
-  try {
-    const { profilePhotoUrl } = req.body;
-    const artist = await Artist.findByIdAndUpdate(
-      req.params.id,
-      { profilePhotoUrl },
-      { new: true }
-    );
-    res.json(artist);
-  } catch (err) {
-    res.status(500).json({ message: err.message });
-  }
-});
+
+
 // PATCH update profile photo
-router.patch('/:id/photo', authMiddleware, async (req, res) => {
+router.patch('/:id/photo', authMiddleware, isOwner, async (req, res) => {
   try {
     const { profilePhotoUrl } = req.body;
     const artist = await Artist.findByIdAndUpdate(

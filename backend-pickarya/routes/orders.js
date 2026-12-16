@@ -1,7 +1,11 @@
+
 const express = require('express');
 const router = express.Router();
 const Order = require('../models/Order');
 const Artist = require('../models/Artist');
+const authMiddleware = require('../Middleware/authmiddleware');
+
+router.use(authMiddleware);
 
 // CREATE order baru
 router.post('/', async (req, res) => {
