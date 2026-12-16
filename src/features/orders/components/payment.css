@@ -1,0 +1,70 @@
+.pk-order-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(400px, calc(100% - 32px));
+  max-height: 85dvh;
+  overflow: auto;
+  padding: clamp(16px, 4vw, 26px);
+  border: 0;
+  border-radius: 18px;
+  color: #303030;
+  background: white;
+  box-sizing: border-box;
+}
+
+.pk-order-dialog::backdrop { background: #13182075; }
+.pk-order-dialog h2 { font-weight: 750; font-size: 20px; margin-bottom: 14px; }
+.pk-order-dialog input { width: 100%; margin-block: 8px; min-width: 0; }
+.pk-order-dialog [role="alert"] { color: #a32b32; }
+
+.pk-order-dialog footer {
+  margin-top: 18px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.pk-fees { width: 100%; margin: 12px 0; padding: 12px 0; font-size: 14px; }
+.pk-fees > div { display: flex; justify-content: space-between; gap: 12px; }
+.pk-fees dd { white-space: nowrap; }
+.pk-fees > div:last-child {
+  border-top: 1px solid #ddd;
+  padding-top: 6px;
+  margin-top: 6px;
+  font-weight: 750;
+}
+
+.pk-order-description .pk-brief-text {
+  font-weight: 750;
+  color: var(--text-dark);
+  margin-bottom: 8px;
+}
+
+/* Align the agreed price with the timeline padding, not the outer card edge. */
+.pk-order-detail-card > .agreed-total {
+  box-sizing: border-box;
+  margin: 0;
+  padding: clamp(16px, 3vw, 24px) clamp(20px, 3vw, 34px);
+  border-top: 0;
+  border-bottom: 1px solid #dcd7cf;
+  min-width: 0;
+}
+.pk-order-detail-card > .agreed-total h3 { margin: 0 0 12px; line-height: 1.35; }
+.pk-order-detail-card > .agreed-total .pk-fees { margin: 0; padding: 0; }
+.pk-order-detail-card > .agreed-total .pk-fees > div { align-items: baseline; gap: 10px; padding-block: 3px; }
+.pk-order-detail-card > .agreed-total .pk-fees dt { min-width: 0; overflow-wrap: anywhere; }
+.pk-order-detail-card > .agreed-total .pk-fees dd { margin: 0; text-align: right; flex-shrink: 0; font-variant-numeric: tabular-nums; }
+.pk-order-detail-card > .agreed-total .pk-fees > div:last-child { margin-top: 8px; padding-top: 10px; }
+
+/* Order confirmation: stable sizing, safe initial focus, no accidental double submit. */
+.pk-order-dialog:has(.pk-order-confirmation) { border: 1px solid #c9c4bc; box-shadow: 0 16px 44px #2223; }
+.pk-order-confirmation-message { font-size: 14px; line-height: 1.55; color: #555; margin: 0; }
+.pk-order-confirmation footer { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 10px; }
+.pk-order-confirmation footer .pk-btn { width: 100%; min-width: 0; min-height: 44px; height: auto; padding: 10px 8px; white-space: normal; line-height: 1.25; font-size: 13px; transform: none; }
+.pk-order-confirmation .pk-order-confirm-danger { background: #b83b42; border-color: #b83b42; color: white; }
+.pk-order-confirmation .pk-order-confirm-danger:not(:disabled):hover { background: #9c2e35; border-color: #9c2e35; color: white; }
+.pk-order-confirmation .pk-btn:disabled { opacity: .55; cursor: not-allowed; }
+.pk-order-confirmation .pk-btn:focus-visible { outline: 2px solid #3476b2; outline-offset: 2px; }
+.pk-order-confirmation-error { margin-top: 10px; font-size: 13px; }

@@ -1,3 +1,4 @@
+import PasswordInput from "./PasswordInput"
 import { useId, useState } from "react";
 import { checkEmailExists } from "../services/authService";
 
@@ -88,6 +89,7 @@ function SignupAccountPage({ setCurrentPage, signupData, setSignupData }) {
     {" "}
     <button
       type="button"
+      className="pk-text-link"
       onClick={() => setCurrentPage("login")}
       style={{
         color: "var(--blue-primary)",
@@ -148,7 +150,7 @@ function SignupAccountPage({ setCurrentPage, signupData, setSignupData }) {
             BUAT PASSWORD
           </label>
 
-          <input
+          <PasswordInput
             id={passwordId}
             name="password"
             type="password"

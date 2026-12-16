@@ -1,6 +1,8 @@
+import { previewTerms, todayDate, validDeadline } from "../../../shared/utils/orderTerms"
 import { useState } from "react"
 import { IoChevronDown, IoChevronUp } from "react-icons/io5"
 import { FiAlertCircle } from "react-icons/fi"
+import BriefFiles from "../../cart/BriefFiles"
 import ProfileAvatar from "../../../shared/components/ProfileAvatar"
 
 function BriefPage({
@@ -11,11 +13,29 @@ function BriefPage({
   setQuantity,
   description,
   setDescription,
+  requestedDeadline,
+  setRequestedDeadline,
   handleSubmitBrief,
+  initialFiles,
+  editing,
   showError,
   setCurrentPage,
 }) {
   const [showDropdown, setShowDropdown] = useState(false)
+
+  const [files, setFiles] = useState(initialFiles)
+  const [requestKey] = useState(() => crypto.randomUUID())
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState("")
+
+  async function submit(mode) {
+    if (previewTerms && !validDeadline(requestedDeadline)) { setError("Pilih ekspektasi deadline hari ini atau setelahnya."); return }
+    setBusy(true)
+    setError("")
+    try { await handleSubmitBrief(mode, files, requestKey) }
+    catch (err) { setError(err.message) }
+    finally { setBusy(false) }
+  }
 
   const handleQuantityChange = (e) => {
     setQuantity(e.target.value.replace(/\D/g, ""))
@@ -106,6 +126,11 @@ function BriefPage({
           )}
         </div>
 
+        {previewTerms && <div>
+          <label className="pk-label" htmlFor="requested-deadline">Ekspektasi deadline</label>
+          <input id="requested-deadline" className="pk-input pk-date-input" type="date" min={todayDate()} value={requestedDeadline} required onChange={e=>{setRequestedDeadline(e.target.value);setError("")}} />
+          <p className="pk-terms-hint">Tanggal ini merupakan ekspektasimu. Artist dapat mengajukan deadline lain sesuai kesanggupannya.</p>
+        </div>}
         {/* DESKRIPSI */}
         <div>
           <label className="pk-label">Deskripsi Request</label>
@@ -118,6 +143,8 @@ function BriefPage({
           />
         </div>
 
+        <BriefFiles files={files} onChange={setFiles} />
+        {error && <p role="alert" className="pk-alert">{error}</p>}
         {showError && (
           <div className="pk-alert">
             <FiAlertCircle style={{ fontSize: 18, flexShrink: 0 }} />
@@ -126,13 +153,12 @@ function BriefPage({
         )}
 
         {/* ACTIONS */}
-        <div style={{ display: "flex", gap: 12, paddingTop: 8, paddingBottom: 16 }}>
-          <button onClick={() => setCurrentPage("home")} className="pk-btn pk-btn-ghost" style={{ flex: 1, height: 48 }}>
-            Batal
+        <div className="pk-brief-actions">
+          <button disabled={busy} onClick={() => setCurrentPage(editing ? "cart" : "home")} className="pk-btn pk-btn-ghost">Batal</button>
+          <button disabled={busy} onClick={() => submit("new")} className="pk-btn pk-btn-outline">
+            {editing ? "Simpan perubahan" : "Tambah ke keranjang"}
           </button>
-          <button onClick={handleSubmitBrief} className="pk-btn pk-btn-primary" style={{ flex: 2, height: 48 }}>
-            Kirim Pesanan
-          </button>
+          {!editing && <button disabled={busy} onClick={() => submit("direct")} className="pk-btn pk-btn-primary">Kirim Pesanan</button>}
         </div>
       </div>
     </div>

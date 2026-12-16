@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "@fontsource-variable/inter";
 
 /* =========================================================
    PICKARYA COLORFUL LAYOUT-PRESERVED THEME
@@ -39,12 +40,12 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { scroll-behavior: smooth; overflow-y: scroll; scrollbar-gutter: stable; }
+html { scroll-behavior: smooth; overflow-y: scroll; scrollbar-gutter: stable; scroll-padding-top: calc(var(--pk-header-height, 72px) + 12px); }
 body {
   margin: 0;
   min-height: 100vh;
   color: var(--text-dark);
-  font-family: Inter, "Segoe UI", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+  font-family: "Inter Variable", sans-serif;
   background:
     radial-gradient(circle at 12% 12%, rgba(242, 201, 76, 0.44), transparent 28%),
     radial-gradient(circle at 88% 8%, rgba(52, 118, 178, 0.16), transparent 24%),
@@ -87,7 +88,7 @@ p { margin: 0; }
 /* PAGE WRAPPER - susunan halaman tetap, hanya spacing dibuat rapi */
 .pk-page {
   min-height: 100vh;
-  padding: 100px clamp(18px, 4vw, 52px) 80px;
+  padding: 26px clamp(18px, 4vw, 52px) 80px;
 }
 .pk-page-narrow { max-width: 760px; margin-inline: auto; }
 .pk-page-title {
@@ -116,11 +117,10 @@ p { margin: 0; }
 
 /* HEADER */
 .pk-header {
-  position: fixed;
+  position: sticky;
   top: 0;
-  left: 0;
   width: 100%;
-  min-height: 74px;
+  min-height: var(--pk-header-height, 72px);
   background: rgba(255, 255, 255, 0.86);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
@@ -385,8 +385,12 @@ input:focus, textarea:focus, select:focus {
   cursor: pointer;
   position: relative;
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
 .pk-artist-card-media {
+  flex-shrink: 0;
   position: relative;
   height: 168px;
   background: linear-gradient(135deg, var(--yellow-soft), rgba(255,255,255,0.62));
@@ -394,9 +398,16 @@ input:focus, textarea:focus, select:focus {
 }
 .pk-artist-card .pk-portfolio-img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.34s ease, filter 0.34s ease; }
 .pk-artist-card:hover .pk-portfolio-img { transform: scale(1.055); filter: saturate(1.08); }
-.pk-artist-card-body { padding: 14px 16px 16px; }
+.pk-artist-card-body { padding: 14px 16px 16px; display: flex; flex: 1; min-width: 0; }
 .pk-artist-name { font-size: 15.5px; font-weight: 850; color: var(--text-dark); margin-bottom: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pk-artist-meta { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+/* Rev 14: rating sits next to the username; badge stays at the bottom. */
+.pk-artist-meta { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; flex: 1; min-width: 0; }
+.pk-artist-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 6px 10px; width: 100%; min-width: 0; }
+.pk-artist-heading .pk-artist-name { margin: 0; white-space: normal; overflow-wrap: anywhere; line-height: 1.4; }
+.pk-artist-heading .rv-inline-rating { margin: 0; white-space: nowrap; justify-self: end; line-height: 1.4; }
+.pk-artist-meta > .pk-availability-label { margin: 0; }
+.pk-artist-meta > .pk-badge { align-self: flex-start; margin-top: auto; flex-shrink: 0; }
+.pk-artist-meta .pk-tag { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .pk-artist-tags { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
 .pk-tag {
   display: inline-flex;
@@ -425,7 +436,7 @@ input:focus, textarea:focus, select:focus {
 }
 .pk-badge-beginner { background: var(--mint-soft); color: #3A7A34; }
 .pk-badge-intermediate { background: var(--yellow-soft); color: #8A6500; }
-.pk-badge-professional { background: var(--blue-soft); color: var(--blue-dark); }
+.pk-badge-professional { background: #EDE2FA; color: #7544A6; }
 .pk-portfolio-img { width: 100%; height: 100%; object-fit: contain; }
 
 /* FILTER */
@@ -737,9 +748,8 @@ input:focus, textarea:focus, select:focus {
   .pk-upload-layout { flex-direction: column; }
 }
 @media (max-width: 768px) {
-  .pk-header { flex-wrap: wrap; min-height: auto; }
   .pk-search { order: 3; width: 100%; }
-  .pk-page { padding-top: 118px; }
+  .pk-page { padding-top: 18px; }
   .pk-home-stats { grid-template-columns: 1fr; }
   .pk-home-toolbar { align-items: flex-start; flex-direction: column; }
   .pk-artist-grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; }
@@ -1384,4 +1394,96 @@ input:focus, textarea:focus, select:focus {
     width: 100%;
     height: 150px;
   }
+}
+
+.brief-file-help {
+  margin: 4px 0 12px;
+  color: var(--gray-text);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.brief-files {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(64px, 88px));
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.brief-file {
+  position: relative;
+  min-width: 0;
+}
+
+.brief-file-preview {
+  display: flex;
+  aspect-ratio: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  overflow: hidden;
+  border: 1px solid var(--gray-mid);
+  border-radius: 10px;
+  background: #f7f8fa;
+  color: var(--text-dark);
+  text-decoration: none;
+}
+
+.brief-file-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.brief-file-name {
+  max-width: 85%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 11px;
+}
+
+.pk-brief-card .brief-file-remove {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 1px solid #ddd;
+  border-radius: 50%;
+  background: white;
+  color: #333;
+  font-size: 19px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.brief-file-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+
+.pk-brief-card .brief-file-actions button {
+  width: auto;
+  min-width: 0;
+  min-height: 36px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-dark);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Jarak dihitung mulai dari bawah navbar. */
+.pk-page:has(> .pk-home-hero) {
+  padding-top: clamp(16px, 2vw, 26px);
 }

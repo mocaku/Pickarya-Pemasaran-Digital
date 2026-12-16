@@ -1,3 +1,7 @@
+import { formatDeadline } from "../../../shared/utils/orderTerms"
+import { useState } from "react"
+import { OrderConfirmation, PriceDetails } from "./PaymentTools"
+import "./payment.css"
 import { ORDER_STATUS } from "../constants/orderStatus"
 
 const STATUS_INFO = {
@@ -5,12 +9,17 @@ const STATUS_INFO = {
   completed:  { text: "Selesai",     cls: "pk-status pk-status-completed" },
   revision:   { text: "Revisi",      cls: "pk-status pk-status-revision" },
   process:    { text: "Diproses",    cls: "pk-status pk-status-process" },
+  verifying: {
+    text: "Menunggu verifikasi",
+    cls: "pk-status pk-status-waiting",
+  },
   unpaid:     { text: "Belum Dibayar", cls: "pk-status pk-status-waiting" },
   waiting:    { text: "Menunggu",    cls: "pk-status pk-status-waiting" },
   incoming:   { text: "Pesanan Masuk", cls: "pk-status pk-status-process" },
 }
 
 function OrderCard({ role = "buyer", order = {}, cancelOrder = () => {}, setSelectedOrder = () => {}, setCurrentPage = () => {} }) {
+  const [confirmCancel, setConfirmCancel] = useState(false)
   const id           = order?._id || order?.id
   const artist       = order?.artist || "Unknown Artist"
   const buyer        = order?.buyer || "Unknown Buyer"
@@ -31,20 +40,25 @@ function OrderCard({ role = "buyer", order = {}, cancelOrder = () => {}, setSele
   const isCompleted  = status === ORDER_STATUS.COMPLETED || status === ORDER_STATUS.APPROVED_BY_BUYER
   const showTotal    = Boolean(totalPrice) && !isCancelled && (isUnpaid || isProcessed || isRevision || isCompleted)
 
-  const statusKey = isCancelled ? "cancelled" : isCompleted ? "completed" : isRevision ? "revision" : isProcessed ? "process" : isUnpaid ? "unpaid" : role === "artist" ? "incoming" : "waiting"
+  const statusKey = status === ORDER_STATUS.BUYER_CONFIRMED_PAYMENT ? "verifying" : isCancelled ? "cancelled" : isCompleted ? "completed" : isRevision ? "revision" : isProcessed ? "process" : isUnpaid ? "unpaid" : role === "artist" ? "incoming" : "waiting"
   const { text: statusText, cls: statusCls } = STATUS_INFO[statusKey] || STATUS_INFO.waiting
 
   const shortDesc = description.length > 80 ? description.slice(0, 80) + "…" : description
 
   return (
+    <>
     <div
-      className="pk-order-card"
+      className="pk-order-card pk-clickable-order"
+      role="group"
+      tabIndex={0}
+      aria-label={`Lihat detail pesanan ${product}`}
+      onKeyDown={e => { if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); setSelectedOrder(order); setCurrentPage("orderDetail") } }}
       onClick={() => { setSelectedOrder(order); setCurrentPage("orderDetail") }}
       style={{ cursor: "pointer" }}
     >
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 14 }}>
         <p style={{ fontSize: 15, fontWeight: 700, color: "var(--text-dark)" }}>{displayName}</p>
-        <span className={statusCls}>{statusText}</span>
+        <span className={statusCls}>{status === ORDER_STATUS.REJECTED_BY_ARTIST ? "Ditolak artist" : statusText}</span>
       </div>
 
       <div style={{ display: "flex", gap: 16 }}>
@@ -63,10 +77,11 @@ function OrderCard({ role = "buyer", order = {}, cancelOrder = () => {}, setSele
         </div>
       </div>
 
+      {(order.offeredDeadline || order.requestedDeadline) && <p className="pk-terms-hint">{order.offeredDeadline ? "Deadline penawaran" : "Ekspektasi deadline"}: {formatDeadline(order.offeredDeadline || order.requestedDeadline)}</p>}
       {role === "buyer" && !isCancelled && isWaiting && (
         <div style={{ marginTop: 16, display: "flex", justifyContent: "flex-end" }}>
           <button
-            onClick={(e) => { e.stopPropagation(); cancelOrder(id) }}
+            onClick={(e) => { e.stopPropagation(); setConfirmCancel(true) }}
             className="pk-btn pk-btn-ghost"
             style={{ height: 36, fontSize: 13 }}
           >
@@ -75,13 +90,25 @@ function OrderCard({ role = "buyer", order = {}, cancelOrder = () => {}, setSele
         </div>
       )}
 
-      {showTotal && (
+      {showTotal && role === "buyer" && <PriceDetails total={totalPrice} />}
+      {showTotal && role === "artist" && (
         <div style={{ marginTop: 16, padding: "12px 16px", background: "var(--gray-light)", borderRadius: "var(--radius-sm)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <span style={{ fontSize: 13, color: "var(--gray-text)" }}>{role === "buyer" ? "Total dari Artist" : "Total"}</span>
           <span style={{ fontSize: 15, fontWeight: 700, color: "var(--blue-primary)" }}>{totalPrice}</span>
         </div>
       )}
     </div>
+    {confirmCancel && (
+      <OrderConfirmation
+        title="Batalkan pesanan?"
+        message="Apakah kamu yakin ingin membatalkan pesanan ini? Pesanan yang sudah dibatalkan tidak dapat dilanjutkan."
+        confirmLabel="Ya, batalkan"
+        destructive
+        onCancel={() => setConfirmCancel(false)}
+        onConfirm={() => cancelOrder(id)}
+      />
+    )}
+    </>
   )
 }
 

@@ -1,93 +1,69 @@
-import { FiSearch, FiHeart, FiUser } from "react-icons/fi"
+import { FiShoppingCart, FiSearch, FiUser } from "react-icons/fi"
+import HelpMenu from "./HelpMenu"
+import logo from "../../assets/pickarya-logo-black.png"
 
-const AUTH_PAGES = [
-  "login", "signupAccount", "signupRole",
-  "signupBuyerUsername", "signupArtistLevel", "signupArtistUsername",
-]
-
-function Header({
-  currentPage,
-  setCurrentPage,
-  isLoggedIn,
-  role = "buyer",
-  setActiveSidebar = () => {},
-  setActiveOrderStatus = () => {},
-  searchQuery = "",
-  setSearchQuery = () => {},
+export default function Header({
+  currentPage, setCurrentPage, isLoggedIn, role = "buyer", currentUser = null,
+  setActiveSidebar = () => {}, setActiveOrderStatus = () => {},
+  searchQuery = "", setSearchQuery = () => {},
 }) {
-  const isAuthPage = AUTH_PAGES.includes(currentPage)
-  const roleLabel = role === "artist" ? "Artist" : "Buyer"
+  const isAuthPage = currentPage === "login" || currentPage.startsWith("signup")
+  const isArtist = isLoggedIn && role === "artist"
+  const showSearch = currentPage === "home" && !isArtist
+  const cartActive = currentPage === "cart"
+  const profileActive = ["profile", "orderDetail", "revisionBrief", "revisionBriefView", "reviewForm"].includes(currentPage)
 
-  const handleLogoClick = () => {
-    if (isLoggedIn && role === "artist") {
+  function handleLogoClick() {
+    if (isArtist) {
       setCurrentPage("profile")
-      setActiveSidebar("account")
+      setActiveSidebar("portfolio")
       setActiveOrderStatus("artist_incoming")
-      return
+    } else {
+      setCurrentPage("home")
     }
-    setCurrentPage("home")
   }
 
-  const openProfile = () => {
+  function openProfile() {
     setCurrentPage("profile")
-    setActiveSidebar("account")
-    if (role === "artist") setActiveOrderStatus("artist_incoming")
+    setActiveSidebar("orders")
+    setActiveOrderStatus("waiting")
+  }
+
+  function renderSearch(className) {
+    return <div className={`pk-search ${className}`}>
+      <FiSearch aria-hidden="true" />
+      <input type="search" aria-label="Cari username artist" placeholder="Cari username Artist…"
+        value={searchQuery} onChange={e => setSearchQuery(e.target.value)} />
+    </div>
   }
 
   return (
-    <header className="pk-header">
-      {/* LOGO */}
-      <button onClick={handleLogoClick} style={{ display: "flex", alignItems: "center", gap: "10px", background: "none", border: "none", cursor: "pointer", padding: 0 }}>
-        <span className="pk-logo">PICKARYA</span>
-        {isLoggedIn && (
-          <span className="pk-logo-role">{roleLabel}</span>
-        )}
-      </button>
-
-      {/* SEARCH */}
-      {currentPage === "home" && role === "buyer" && (
-        <div className="pk-search">
-          <FiSearch />
-          <input
-            type="text"
-            placeholder="Cari username Artist…"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-          />
+    <>
+      <header className="pk-header">
+        <button type="button" onClick={handleLogoClick} className="pk-header-logo"
+          aria-label={isArtist ? "Pickarya — Dashboard artist" : "Pickarya — Beranda"}>
+          <img src={logo} alt="Pickarya" className="pk-brand-image" />
+          {isLoggedIn && !isArtist && <span className="pk-logo-role">Buyer</span>}
+        </button>
+        {showSearch && renderSearch("pk-search-desktop")}
+        <div className="pk-header-actions">
+          <HelpMenu key={`${currentPage}:${isLoggedIn}:${role}`} currentPage={currentPage}
+            isLoggedIn={isLoggedIn} role={role} currentUser={currentUser} />
+          {!isLoggedIn && !isAuthPage && (
+            <button type="button" onClick={() => setCurrentPage("login")}
+              className="pk-btn pk-btn-primary pk-header-login">LOG IN</button>
+          )}
+          {isLoggedIn && !isArtist && (
+            <>
+              <button type="button" className="pk-icon-btn pk-nav-btn" onClick={() => setCurrentPage("cart")}
+                aria-current={cartActive ? "page" : undefined} aria-label="Keranjang" title="Keranjang"><FiShoppingCart size={20} aria-hidden="true" /></button>
+              <button type="button" onClick={openProfile} className="pk-icon-btn pk-nav-btn"
+                aria-current={profileActive ? "page" : undefined} aria-label="Profil" title="Profil"><FiUser size={20} aria-hidden="true" /></button>
+            </>
+          )}
         </div>
-      )}
-
-      {/* ACTIONS */}
-      <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-        {!isLoggedIn && !isAuthPage && (
-          <button
-            onClick={() => setCurrentPage("login")}
-            className="pk-btn pk-btn-primary"
-            style={{ height: 40, padding: "0 20px", fontSize: 14 }}
-          >
-            LOG IN
-          </button>
-        )}
-
-        {isLoggedIn && (
-          <>
-            {role === "buyer" && (
-              <button
-                onClick={() => setCurrentPage("likedPortfolio")}
-                className="pk-icon-btn"
-                aria-label="Koleksi favorit"
-              >
-                <FiHeart style={{ fontSize: 20 }} />
-              </button>
-            )}
-            <button onClick={openProfile} className="pk-icon-btn" aria-label="Profil">
-              <FiUser style={{ fontSize: 20 }} />
-            </button>
-          </>
-        )}
-      </div>
-    </header>
+      </header>
+      {showSearch && <div className="pk-mobile-search-row">{renderSearch("pk-search-mobile")}</div>}
+    </>
   )
 }
-
-export default Header

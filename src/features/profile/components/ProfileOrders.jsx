@@ -1,3 +1,5 @@
+import ProfileEmptyState from "../../../shared/components/ProfileEmptyState"
+import { previewArtistMatches } from "../../../shared/utils/previewIdentity"
 import OrderCard from "../../orders/components/OrderCard"
 import OrderDetailPage from "../../orders/pages/OrderDetailPage"
 
@@ -9,6 +11,8 @@ import {
 function ProfileOrders({
   role = "buyer",
   currentArtist = null,
+  currentUser = null,
+  onViewReviews = () => {},
   currentPage = "profile",
   selectedOrder = null,
   activeOrderStatus = "waiting",
@@ -41,10 +45,11 @@ function ProfileOrders({
     role === "artist"
       ? safeOrders.filter(
           (order) =>
-            order?.artistId === currentArtist?.id ||
-            order?.artist === currentArtist?.name
+            import.meta.env.VITE_API_URL
+            ? (order?.artistId != null && String(order.artistId) === String(currentArtist?.id)) || order?.artist === currentArtist?.name
+            : previewArtistMatches({ ...currentArtist, id: currentArtist?.userId, role: "artist" }, order)
         )
-      : safeOrders
+      : import.meta.env.VITE_API_URL ? safeOrders : safeOrders.filter(order => currentUser?.id != null && String(order.buyerId) === String(currentUser.id))
 
   const filteredOrders = visibleOrders.filter((order) =>
     currentStatusGroup.includes(order?.status)
@@ -52,7 +57,7 @@ function ProfileOrders({
 
   const emptyOrderText = {
     waiting: "Tidak ada pesanan yang menunggu persetujuan",
-    unpaid: "Tidak ada pesanan yang belum dibayar",
+    unpaid: "Tidak ada pesanan pada tahap pembayaran",
     process: "Tidak ada pesanan yang sedang diproses",
     revision: "Tidak ada pesanan revisi",
     completed: "Tidak ada pesanan yang selesai",
@@ -71,6 +76,8 @@ function ProfileOrders({
     return (
       <OrderDetailPage
         role={role}
+        currentUser={currentUser}
+        onViewReviews={onViewReviews}
         selectedOrder={selectedOrder}
         setCurrentPage={setCurrentPage}
         cancelOrder={cancelOrder}
@@ -89,11 +96,9 @@ function ProfileOrders({
   }
 
   return (
-    <div className="space-y-5">
+    <div className="pk-order-list">
       {filteredOrders.length === 0 ? (
-        <div className="pk-empty-mini">
-          {currentEmptyOrderText}
-        </div>
+        <ProfileEmptyState mood="neutral" message={currentEmptyOrderText} />
       ) : (
         filteredOrders.map((order) => (
           <OrderCard

@@ -4,26 +4,35 @@
 
 import { useState } from "react";
 import { registerUser } from "../services/authService";
+import AccountFieldHint from "../../../shared/components/AccountFieldHint";
+import { usernameError, normalizeUsername, USERNAME_HINT } from "../../../shared/utils/accountValidation";
 
 function SignupArtistUsernamePage({ setCurrentPage, signupData, setSignupData, onLoginSuccess }) {
   const [username, setUsername] = useState(signupData.username || "");
   const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+    if (saving) return;
 
-    if (!username.trim()) {
-      setError("Username wajib diisi");
+    const problem = usernameError(username);
+    if (problem) {
+      setError(problem);
       return;
     }
 
+    setSaving(true);
+    setError("");
     try {
-      const payload = { ...signupData, role: "artist", username };
+      const payload = { ...signupData, role: "artist", username: normalizeUsername(username) };
       const session = await registerUser(payload);
       setSignupData({});
       onLoginSuccess(session.user);
     } catch (err) {
-      setError(err.message || "Username sudah digunakan");
+      setError(err.message || "Pendaftaran gagal. Coba lagi.");
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -97,7 +106,11 @@ function SignupArtistUsernamePage({ setCurrentPage, signupData, setSignupData, o
             placeholder="Masukkan username"
             className="pk-input"
             autoComplete="username"
+            aria-describedby="signup-username-hint"
+            aria-invalid={Boolean(error)}
           />
+
+          <AccountFieldHint id="signup-username-hint">{USERNAME_HINT}</AccountFieldHint>
 
           {error && (
             <p
@@ -121,6 +134,7 @@ function SignupArtistUsernamePage({ setCurrentPage, signupData, setSignupData, o
         >
           <button
             type="button"
+            disabled={saving}
             onClick={() => setCurrentPage("signupArtistLevel")}
             className="pk-btn"
             style={{
@@ -137,13 +151,14 @@ function SignupArtistUsernamePage({ setCurrentPage, signupData, setSignupData, o
 
           <button
             type="submit"
+            disabled={saving}
             className="pk-btn pk-btn-primary"
             style={{
               flex: 1,
               height: 52,
             }}
           >
-            SIGN UP
+            {saving ? "Menyimpan…" : "SIGN UP"}
           </button>
         </div>
       </form>

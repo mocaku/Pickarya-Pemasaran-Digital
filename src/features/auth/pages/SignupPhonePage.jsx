@@ -1,20 +1,24 @@
 import { useState } from "react"
+import WhatsAppInput from "../../../shared/components/WhatsAppInput"
+import AccountFieldHint from "../../../shared/components/AccountFieldHint"
+import { normalizeWhatsApp, whatsappNationalPart, WHATSAPP_HINT } from "../../../shared/utils/accountValidation"
 
 function SignupPhonePage({ setCurrentPage, signupData, setSignupData }) {
-  const [phone, setPhone] = useState(signupData.phone || "")
+  const [phone, setPhone] = useState(whatsappNationalPart(signupData.phone))
   const [error, setError] = useState("")
 
   const handleSubmit = (event) => {
     event.preventDefault()
 
-    if (!phone.trim()) {
-      setError("Nomor telepon wajib diisi")
+    const normalized = normalizeWhatsApp("+62" + phone)
+    if (!normalized) {
+      setError(phone.trim() ? "Masukkan nomor WhatsApp Indonesia yang valid." : "Nomor WhatsApp wajib diisi.")
       return
     }
 
     setSignupData((prev) => ({
       ...prev,
-      phone: phone.trim(),
+      phone: normalized,
     }))
 
     if (signupData.role === "artist") {
@@ -80,34 +84,13 @@ function SignupPhonePage({ setCurrentPage, signupData, setSignupData }) {
       >
         <div>
           <label htmlFor="signup-phone" className="pk-label">
-            NOMOR TELEPON
+            NOMOR WHATSAPP
           </label>
 
-          <input
-            id="signup-phone"
-            name="phone"
-            type="text"
-            value={phone}
-            onChange={(event) => {
-              setPhone(event.target.value);
-              setError("");
-            }}
-            placeholder="08xxxxxxxxxx"
-            className="pk-input"
-            autoComplete="tel"
-          />
-
-          {error && (
-            <p
-              style={{
-                color: "#d64545",
-                fontSize: 13,
-                marginTop: 6,
-              }}
-            >
-              {error}
-            </p>
-          )}
+          <WhatsAppInput id="signup-phone" value={phone} error={error} hintId="signup-phone-hint"
+            onChange={value => { setPhone(value); setError("") }} />
+          {error && <p id="signup-phone-error" role="alert" className="pk-field-error">{error}</p>}
+          <AccountFieldHint id="signup-phone-hint">{WHATSAPP_HINT}</AccountFieldHint>
         </div>
 
         <div

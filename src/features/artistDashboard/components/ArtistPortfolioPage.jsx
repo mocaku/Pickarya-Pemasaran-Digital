@@ -1,5 +1,6 @@
+import Pika from "../../../shared/components/Pika"
 import { useState } from "react"
-import { FiClock, FiTrash2, FiX } from "react-icons/fi"
+import { FiTrash2, FiX } from "react-icons/fi"
 import ArtistPortfolioSlider from "./ArtistPortfolioSlider"
 
 function ArtistPortfolioPage({
@@ -16,7 +17,9 @@ function ArtistPortfolioPage({
   const pages = portfolio?.pages || []
   const products = portfolio?.products || []
   const hasPortfolio = pages.length > 0
-  const canPublish = hasPortfolio && products.length > 0
+  const [publishing, setPublishing] = useState(false)
+  const canPublish = hasPortfolio && !publishing &&
+    (portfolio?.isPublished ? portfolio.publicationChanged : products.length > 0)
 
   if (!hasPortfolio) {
     return (
@@ -26,9 +29,9 @@ function ArtistPortfolioPage({
         </div>
 
         <div className="pk-empty-mini" style={{ minHeight: 260, flexDirection: "column", gap: 8 }}>
-          <div style={{ fontSize: 42 }}>🎨</div>
+          <Pika mood="sparkle" className="pk-pika-empty" />
           <p>
-            Yah, belum ada Portofolio nih.. 😔🥀
+            Belum ada portofolio nih!
             <br />
             Yuk upload portofolio untuk menarik pelanggan!
           </p>
@@ -43,10 +46,6 @@ function ArtistPortfolioPage({
     )
   }
 
-  const durationText =
-    portfolio.durationMin && portfolio.durationMax
-      ? `${portfolio.durationMin}-${portfolio.durationMax} hari`
-      : "-"
 
   return (
     <>
@@ -104,16 +103,14 @@ function ArtistPortfolioPage({
         />
 
         <div className="pt-1 min-w-[220px]">
-          <p className="text-[24px] font-black tracking-[-0.04em] text-[#333333]">{portfolio.title || "Portoku 1"}</p>
+          <button type="button" className="pk-btn pk-btn-outline" onClick={onUploadClick}>
+            Edit gambar
+          </button>
 
-          <div className="flex items-center gap-2 mt-2 text-[#777777]">
-            <FiClock className="text-[18px]" />
-            <span className="text-[17px] font-semibold">{durationText}</span>
-          </div>
 
           {portfolio?.isPublished && (
             <p className="text-[14px] text-green-700 font-bold mt-3 bg-green-50 border border-green-100 rounded-full px-3 py-1 inline-flex">
-              Sudah dipublikasikan
+              {portfolio.publicationChanged ? "Ada perubahan yang belum dipublikasikan" : "Sudah dipublikasikan"}
             </p>
           )}
         </div>
@@ -194,7 +191,14 @@ function ArtistPortfolioPage({
 
       <div className="flex flex-col items-end mt-8">
         <button
-          onClick={onPublishClick}
+          onClick={async () => {
+            setPublishing(true)
+            try {
+              await onPublishClick()
+            } finally {
+              setPublishing(false)
+            }
+          }}
           disabled={!canPublish}
           className={canPublish ? "pk-btn pk-btn-primary" : "pk-btn pk-btn-ghost"}
           style={{ minWidth: 180 }}
@@ -202,7 +206,7 @@ function ArtistPortfolioPage({
           {portfolio?.isPublished ? "Update Publikasi" : "Publikasikan"}
         </button>
 
-        {!canPublish && (
+        {!portfolio?.isPublished && !products.length && (
           <p className="text-[14px] text-[#777777] mt-2">
             Tambahkan produk dulu sebelum publikasi
           </p>

@@ -1,3 +1,6 @@
+import { previewTerms, validDeadline } from "../../../shared/utils/orderTerms"
+import { creditPreviewOrder } from "../../auth/services/projectProgress"
+import { savePaymentProof } from "../utils/paymentProof"
 import { ORDER_STATUS } from "../constants/orderStatus"
 import { updateOrderStatus } from "../../auth/services/orderService"  // ✅ import API
 
@@ -8,6 +11,7 @@ import {
 } from "../utils/orderHelpers"
 
 export function useOrderActions({
+  orders = [],
   setOrders = () => {},
   setSelectedOrder = () => {},
   setCurrentPage = () => {},
@@ -27,10 +31,12 @@ export function useOrderActions({
     showToast("Pesanan dibatalkan", 5000)
   }
 
-  const rejectOrderByArtist = async (id) => {
+  const rejectOrderByArtist = async (id, rejectionReason = "") => {
+    if (previewTerms && !rejectionReason.trim()) throw new Error("Alasan penolakan wajib diisi.")
     const changes = {
       status: ORDER_STATUS.REJECTED_BY_ARTIST,
       rejectedAt: getCurrentOrderDateTime(),
+      ...(previewTerms && { rejectionReason: rejectionReason.trim() }),
       cancelledAt: getCurrentOrderDateTime(),
     }
     await updateOrderStatus(id, 'reject')  // ✅
@@ -39,25 +45,27 @@ export function useOrderActions({
     showToast("Pesanan ditolak artist", 5000)
   }
 
-  const acceptOrderByArtist = async (id, totalPrice) => {
+  const acceptOrderByArtist = async (id, totalPrice, offeredDeadline, artistNote = "") => {
+    if (previewTerms && !validDeadline(offeredDeadline)) throw new Error("Pilih deadline yang valid.")
     const changes = {
       status: ORDER_STATUS.ACCEPTED,
       totalPrice,
+      ...(previewTerms && { offeredDeadline, artistNote: artistNote.trim() }),
       acceptedAt: getCurrentOrderDateTime(),
     }
     await updateOrderStatus(id, 'accept', { totalPrice })  // ✅
     setOrders((prevOrders) => updateOrderById(prevOrders, id, changes))
     setSelectedOrder((prevOrder) => updateSelectedOrderById(prevOrder, id, changes))
-    showToast("Harga berhasil diajukan", 5000)
+    showToast(previewTerms ? "Penawaran berhasil diajukan" : "Harga berhasil diajukan", 5000)
   }
 
-  const confirmPaymentByBuyer = async (id, paymentProofLink) => {
+  const confirmPaymentByBuyer = async (id, file) => {
+    const paymentProof = await savePaymentProof(id, file, false)
     const changes = {
       status: ORDER_STATUS.BUYER_CONFIRMED_PAYMENT,
       paymentConfirmedAt: getCurrentOrderDateTime(),
-      paymentProofLink,
+      paymentProof, paymentProofLink: "",
     }
-    await updateOrderStatus(id, 'buyer-confirm-payment', { paymentProofLink })  // ✅
     setOrders((prevOrders) => updateOrderById(prevOrders, id, changes))
     setSelectedOrder((prevOrder) => updateSelectedOrderById(prevOrder, id, changes))
     showToast("Konfirmasi pembayaran berhasil dikirim", 5000)
@@ -87,11 +95,17 @@ export function useOrderActions({
     showToast("Hasil revisi berhasil dikirim", 5000)
   }
 
-  const requestRevisionByBuyer = async (id, revisionDescription, revisionSupportLink = "") => {
+  const requestRevisionByBuyer = async (id, revisionDescription, revisionSupportLink = "", files = []) => {
+    const order = orders.find(o => String(o._id || o.id) === String(id))
+    if (!order || order.status !== ORDER_STATUS.RESULT_UPLOADED || order.revisionRequestedAt) throw new Error("Pesanan ini tidak dapat direvisi lagi.")
+    if (!revisionDescription.trim()) throw new Error("Deskripsi revisi wajib diisi.")
+    if (files.length > 3 || files.some(f => f.size > 5 * 1024 * 1024 || !/\.(jpe?g|png|pdf|pptx?|docx?)$/i.test(f.name))) throw new Error("Periksa jenis, jumlah, dan ukuran lampiran.")
+    if (import.meta.env.VITE_API_URL && files.length) throw new Error("API upload lampiran revisi belum tersedia.")
     const changes = {
       status: ORDER_STATUS.REVISION_REQUESTED,
       revisionDescription,
       revisionSupportLink,
+      ...(!import.meta.env.VITE_API_URL && { revisionFiles: [...files] }),
       revisionRequestedAt: getCurrentOrderDateTime(),
     }
     await updateOrderStatus(id, 'request-revision', { revisionDescription, revisionSupportLink })  // ✅
@@ -107,7 +121,10 @@ export function useOrderActions({
       status: ORDER_STATUS.COMPLETED,
       completedAt: getCurrentOrderDateTime(),
     }
-    await updateOrderStatus(id, 'complete')  // ✅
+    const order = orders.find(o => String(o._id || o.id) === String(id))
+    if (!import.meta.env.VITE_API_URL && !["result_uploaded", "revision_uploaded"].includes(order?.status)) return
+    await updateOrderStatus(id, "complete")
+    if (!import.meta.env.VITE_API_URL) creditPreviewOrder(order)
     setOrders((prevOrders) => updateOrderById(prevOrders, id, changes))
     setSelectedOrder((prevOrder) => updateSelectedOrderById(prevOrder, id, changes))
     setActiveSidebar("orders")
@@ -115,12 +132,12 @@ export function useOrderActions({
     showToast("Pesanan berhasil diselesaikan", 5000)
   }
 
-  const updatePaymentProofLink = async (id, paymentProofLink) => {
-  const changes = { paymentProofLink }
-  await updateOrderStatus(id, 'update-payment-proof', { paymentProofLink })  // ✅
+  const updatePaymentProofLink = async (id, file) => {
+  const paymentProof = await savePaymentProof(id, file, true)
+  const changes = { paymentProof, paymentProofLink: "" }
   setOrders((prevOrders) => updateOrderById(prevOrders, id, changes))
   setSelectedOrder((prevOrder) => updateSelectedOrderById(prevOrder, id, changes))
-  showToast("Link bukti pembayaran berhasil diganti", 5000)
+  showToast("Bukti pembayaran berhasil diganti", 5000)
 }
 
   const updateResultLink = async (id, resultLink) => {
@@ -138,15 +155,6 @@ export function useOrderActions({
   setSelectedOrder((prevOrder) => updateSelectedOrderById(prevOrder, id, changes))
   showToast("Link hasil revisi berhasil diganti", 5000)
 }
-const formatDateTime = (dateStr) => {
-  if (!dateStr || dateStr === '-') return '-'
-  const date = new Date(dateStr)
-  if (isNaN(date)) return '-'
-  const tanggal = date.toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' })
-  const jam = date.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
-  return `${tanggal} ${jam}`
-}
-
   return {
     cancelOrder,
     rejectOrderByArtist,

@@ -44,5 +44,6 @@ export const updateOrderStatus = async (orderId, action, body = {}) => {
     },
     body: JSON.stringify(body)
   });
+  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).message || "Status pesanan gagal diperbarui.");
   return res.json();
 };
