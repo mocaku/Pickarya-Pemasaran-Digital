@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const Order = require('../models/Order');
+const ProofFile = require('../models/ProofFile');
 
 // POST /api/admin/login
 router.post('/login', (req, res) => {
@@ -38,16 +39,40 @@ router.get('/orders', adminGuard, async (req, res) => {
   }
 });
 // PATCH /api/admin/orders/:id/confirm-payment
+// PATCH /api/admin/orders/:id/confirm-payment
 router.patch('/orders/:id/confirm-payment', adminGuard, async (req, res) => {
   try {
-    const order = await Order.findByIdAndUpdate(
-      req.params.id,
-      { status: 'paid_confirmed', processedAt: new Date() },
-      { new: true }
-    );
+    const order = await Order.findById(req.params.id);
+    if (!order) return res.status(404).json({ message: 'Pesanan tidak ditemukan' });
+    if (order.status !== 'buyer_confirmed_payment') {
+      return res.status(400).json({ message: 'Pesanan tidak sedang menunggu konfirmasi pembayaran' });
+    }
+    const current = (order.paymentProof && order.paymentProof.version) || 0;
+    if (Number(req.body.proofVersion || 0) !== current) {
+      return res.status(409).json({ message: 'Bukti pembayaran berubah, periksa bukti terbaru' });
+    }
+    order.status = 'paid_confirmed';
+    order.processedAt = new Date();
+    await order.save();
     res.json(order);
   } catch (err) {
     res.status(500).json({ error: err.message });
+  }
+});
+
+// GET /api/admin/orders/:id/proof-file -> admin mengunduh bukti pembayaran
+router.get('/orders/:id/proof-file', adminGuard, async (req, res) => {
+  try {
+    const file = await ProofFile.findOne({ orderId: String(req.params.id) });
+    if (!file) return res.status(404).json({ message: 'Bukti belum ada' });
+    res.set({
+      'Content-Type': file.mimeType,
+      'Content-Disposition': 'attachment',
+      'X-Content-Type-Options': 'nosniff',
+    });
+    res.send(file.data);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
   }
 });
 
