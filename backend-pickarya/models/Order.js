@@ -45,6 +45,11 @@ const orderSchema = new mongoose.Schema(
 
     revisionDescription: { type: String, default: '' },
     revisionSupportLink: { type: String, default: '' },
+    requestedDeadline: { type: String, default: '' },
+    offeredDeadline: { type: String, default: '' },
+    artistNote: { type: String, default: '' },
+    rejectionReason: { type: String, default: '' },
+    briefFiles: [{ _id: false, id: String, name: String }],
 
     // Tambah di bagian Links & notes
    
