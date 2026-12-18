@@ -11,6 +11,7 @@ const authRoutes = require('./routes/auth');
 const artistRoutes = require('./routes/artists');
 const adminRoutes = require('./routes/admin');
 const cartRoutes = require('./routes/cart'); 
+const reviewRoutes = require('./routes/reviews'); 
 
 const app = express();
 
@@ -34,6 +35,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/artists', artistRoutes);
 app.use('/api/admin', adminRoutes);    
 app.use('/api/cart', cartRoutes);   
+app.use('/api/reviews', reviewRoutes);
 
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
