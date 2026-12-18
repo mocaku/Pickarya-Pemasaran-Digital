@@ -144,4 +144,24 @@ router.post('/:mode/:key', async (req, res, next) => {
   }
 });
 
+// POST /api/cart/:id/submit -> kirim draft dari keranjang jadi order
+router.post('/:id/submit', async (req, res) => {
+  try {
+    const cart = await Cart.findOne({ buyerId: req.user.id, key: req.params.id });
+    if (!cart) return res.status(404).json({ message: 'Item keranjang tidak ditemukan' });
+
+    // Sudah pernah dikirim: kembalikan order yang sama, jangan buat ganda
+    if (cart.state === 'submitted') return res.json(await Order.findById(cart.orderId));
+
+    if (Number(req.body.version) !== cart.version) {
+      return res.status(409).json({ message: 'Item sudah berubah, muat ulang keranjang' });
+    }
+
+    const order = await createOrderFromCart(cart, req.user.id);
+    res.status(201).json(order);
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
 module.exports = router;
