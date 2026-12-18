@@ -87,15 +87,56 @@ router.patch('/:id/cancel', async (req, res) => {
   }
 });
 
-// PATCH accept
+// Pastikan yang login adalah artist pemilik pesanan ini
+async function loadOwnOrder(req, res) {
+  if (req.user.role !== 'artist') {
+    res.status(403).json({ error: 'Hanya artist yang bisa melakukan ini' });
+    return null;
+  }
+  const order = await Order.findById(req.params.id);
+  if (!order) {
+    res.status(404).json({ error: 'Order not found' });
+    return null;
+  }
+  const artist = await Artist.findOne({ userId: req.user.id });
+  const owner = [String(req.user.id), artist && String(artist._id)];
+  if (!owner.includes(String(order.artistId))) {
+    res.status(403).json({ error: 'Ini bukan pesanan kamu' });
+    return null;
+  }
+  if (order.status !== 'waiting') {
+    res.status(400).json({ error: 'Pesanan sudah diproses' });
+    return null;
+  }
+  return order;
+}
+
 router.patch('/:id/accept', async (req, res) => {
   try {
-    const { totalPrice } = req.body;
-    const order = await Order.findByIdAndUpdate(
-      req.params.id,
-      { status: 'accepted', acceptedAt: new Date(), totalPrice },
-      { new: true }
-    );
+    const order = await loadOwnOrder(req, res);
+    if (!order) return;
+    const { totalPrice, offeredDeadline, artistNote } = req.body;
+    order.status = 'accepted';
+    order.acceptedAt = new Date();
+    if (totalPrice !== undefined) order.totalPrice = String(totalPrice);
+    order.offeredDeadline = String(offeredDeadline || '');
+    order.artistNote = String(artistNote || '').slice(0, 1000);
+    await order.save();
+    res.json(order);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.patch('/:id/reject', async (req, res) => {
+  try {
+    const order = await loadOwnOrder(req, res);
+    if (!order) return;
+    order.status = 'rejected_by_artist';
+    order.rejectedAt = new Date();
+    order.cancelledAt = new Date();
+    order.rejectionReason = String(req.body.rejectionReason || '').slice(0, 1000);
+    await order.save();
     res.json(order);
   } catch (err) {
     res.status(500).json({ error: err.message });
