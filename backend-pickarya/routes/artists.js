@@ -43,7 +43,7 @@ router.get('/', async (req, res) => {
 // ✅ HARUS di atas /:id
 router.get('/user/:userId', async (req, res) => {
   try {
-    const artist = await Artist.findById(req.params.id).select(PUBLIC_FIELDS);
+    const artist = await Artist.findOne({ userId: req.params.userId });
     if (!artist) return res.status(404).json({ message: 'Artist tidak ditemukan' });
     res.json(artist);
   } catch (err) {
