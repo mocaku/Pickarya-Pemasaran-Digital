@@ -178,4 +178,22 @@ router.patch('/:id/photo', authMiddleware, isOwner, async (req, res) => {
     res.status(500).json({ message: err.message });
   }
 });
+
+// PATCH /api/artists/:id/accepting -> artist membuka/menutup penerimaan pesanan
+router.patch('/:id/accepting', authMiddleware, isOwner, async (req, res) => {
+  try {
+    if (typeof req.body.acceptingOrders !== 'boolean') {
+      return res.status(400).json({ message: 'acceptingOrders harus true atau false' });
+    }
+    const artist = await Artist.findByIdAndUpdate(
+      req.params.id,
+      { acceptingOrders: req.body.acceptingOrders },
+      { new: true }
+    );
+    res.json({ acceptingOrders: artist.acceptingOrders });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
 module.exports = router;
