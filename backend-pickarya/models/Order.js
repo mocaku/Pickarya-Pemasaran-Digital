@@ -50,6 +50,7 @@ const orderSchema = new mongoose.Schema(
     artistNote: { type: String, default: '' },
     rejectionReason: { type: String, default: '' },
     briefFiles: [{ _id: false, id: String, name: String }],
+    paymentProof: { name: String, mimeType: String, size: Number, version: { type: Number, default: 0 } },
 
     // Tambah di bagian Links & notes
    
