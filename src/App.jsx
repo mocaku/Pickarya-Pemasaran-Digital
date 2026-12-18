@@ -16,7 +16,7 @@ import AdminDashboardPage from "./features/auth/pages/AdminDashboardPages"
 
 import ArtistPortfolioUploadPage from "./features/artistDashboard/pages/ArtistPortfolioUploadPage"
 import ArtistProductFormPage from "./features/artistDashboard/pages/ArtistProductFormPage"
-import { getArtists, getArtistByUserId, uploadPortfolio, publishPortfolio, unpublishPortfolio, clearPortfolio, updateProfilePhoto } from "./features/auth/services/artistService"
+import { getArtists, getArtistByUserId, uploadPortfolio, publishPortfolio, unpublishPortfolio, clearPortfolio, updateProfilePhoto, setAcceptingOrders } from "./features/auth/services/artistService"
 
 import { getOrdersByBuyer, getOrdersByArtist } from "./features/auth/services/orderService"
 import RevisionBriefPage from "./features/orders/pages/RevisionBriefPage"
@@ -231,6 +231,7 @@ const [publishedArtists, setPublishedArtists] = useState(() => {
   }, [publishedArtists])
 const [artistId, setArtistId] = useState(null)
 const [artistList, setArtistList] = useState([])
+const [myAccepting, setMyAccepting] = useState(undefined)
 
 const [deletedArtistKeys, setDeletedArtistKeys] = useState(() => {
 try {
@@ -418,6 +419,7 @@ const key = "pickaryaArtistPortfolioDraft_" + currentUser.id
 
       if (data && data._id) {
         setArtistId(data._id)
+        setMyAccepting(data.acceptingOrders)
 if (data.profilePhotoUrl) {
 updateAccountProfile("profilePhotoUrl", data.profilePhotoUrl)
 }
@@ -974,8 +976,8 @@ case "profile":
   page = (
     <ProfilePage
       role={role}
-      acceptingNewOrders={previewTerms && currentUser?.role === "artist" ? acceptingOrders({artistUserId:currentUser.id}) : currentArtist?.acceptingOrders}
-      onAvailabilityChange={previewTerms ? value => { try { setPreviewAvailability(currentUser,value); refreshAvailability(n=>n+1); showToast(value ? "Kamu menerima pesanan baru" : "Penerimaan pesanan baru dijeda") } catch (e) { showToast(e.message) } } : undefined}
+      acceptingNewOrders={previewTerms && currentUser?.role === "artist" ? acceptingOrders({artistUserId:currentUser.id}) : role === "artist" ? myAccepting : currentArtist?.acceptingOrders}
+      onAvailabilityChange={previewTerms ? value => { try { setPreviewAvailability(currentUser,value); refreshAvailability(n=>n+1); showToast(value ? "Kamu menerima pesanan baru" : "Penerimaan pesanan baru dijeda") } catch (e) { showToast(e.message) } } : role === "artist" && artistId ? async value => { try { await setAcceptingOrders(artistId, value); setMyAccepting(value); showToast(value ? "Kamu menerima pesanan baru" : "Penerimaan pesanan baru dijeda") } catch (e) { showToast(e.message) } } : undefined}
       currentArtist={currentArtist}
       artistPortfolio={artistPortfolio && {
             ...artistPortfolio,

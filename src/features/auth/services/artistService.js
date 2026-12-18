@@ -90,3 +90,17 @@ export const updateProfilePhoto = async (artistId, profilePhotoUrl) => {
   }
   return res.json();
 };
+
+export const setAcceptingOrders = async (artistId, acceptingOrders) => {
+  if (!API_BASE_URL) return null;
+  const res = await fetch(`${API_BASE_URL}/artists/${artistId}/accepting`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${getToken()}`
+    },
+    body: JSON.stringify({ acceptingOrders })
+  });
+  if (!res.ok) throw new Error("Status penerimaan pesanan gagal diubah. Coba lagi.")
+  return res.json();
+};
