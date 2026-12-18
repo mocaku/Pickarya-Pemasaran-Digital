@@ -164,5 +164,51 @@ router.post('/:id/submit', async (req, res) => {
   }
 });
 
+// PUT /api/cart/:id -> simpan perubahan Edit Brief
+router.put('/:id', async (req, res) => {
+  try {
+    const cart = await Cart.findOne({ buyerId: req.user.id, key: req.params.id, state: 'draft' });
+    if (!cart) return res.status(404).json({ message: 'Item keranjang tidak ditemukan' });
+    if (Number(req.body.version) !== cart.version) {
+      return res.status(409).json({ message: 'Item sudah berubah, muat ulang keranjang' });
+    }
+
+    const draft = readDraft(req.body);
+    const oldIds = cart.files.map(f => f.id);
+    const newFiles = req.body.files === undefined
+      ? cart.files
+      : await saveFiles(req.body.files, req.user.id);
+
+    Object.assign(cart, draft);
+    cart.files = newFiles;
+    cart.version += 1;
+    await cart.save();
+
+    // Lampiran lama baru dihapus setelah penyimpanan berhasil
+    if (req.body.files !== undefined) {
+      await CartFile.deleteMany({ buyerId: req.user.id, fileId: { $in: oldIds } });
+    }
+    res.json({ ...cart.toObject(), id: cart.key });
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+// DELETE /api/cart/:id?version=  -> hapus draft (tong sampah)
+router.delete('/:id', async (req, res) => {
+  try {
+    const cart = await Cart.findOne({ buyerId: req.user.id, key: req.params.id, state: 'draft' });
+    if (!cart) return res.status(404).json({ message: 'Item keranjang tidak ditemukan' });
+    if (req.query.version && Number(req.query.version) !== cart.version) {
+      return res.status(409).json({ message: 'Item sudah berubah, muat ulang keranjang' });
+    }
+    await CartFile.deleteMany({ buyerId: req.user.id, fileId: { $in: cart.files.map(f => f.id) } });
+    await cart.deleteOne();
+    res.status(204).end();
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
 
 module.exports = router;
