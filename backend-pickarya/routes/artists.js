@@ -70,7 +70,7 @@ router.put('/:id/portfolio', authMiddleware, isOwner, async (req, res) => {
     const tags = [...new Set(
       (products || []).map(p => {
         const cleanTag = String(p.tag || '').replace('#', '').trim();
-        return cleanTag.charAt(0).toUpperCase() + cleanTag.slice(1).toLowerCase();
+        return cleanTag;
       })
     )];
 

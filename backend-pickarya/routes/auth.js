@@ -147,4 +147,35 @@ router.patch('/me', authMiddleware, async (req, res) => {
   }
 });
 
+// GET /api/auth/me -> data akun yang sedang login
+router.get('/me', authMiddleware, async (req, res) => {
+  try {
+    const user = await User.findById(req.user.id);
+    if (!user) return res.status(404).json({ message: 'User tidak ditemukan' });
+
+    let artist = null;
+    if (user.role === 'artist') {
+      artist = await Artist.findOne({ userId: user._id });
+    }
+
+    res.json({ user: userResponse(user, artist) });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
+// DELETE /api/auth/me -> hapus akun sendiri
+router.delete('/me', authMiddleware, async (req, res) => {
+  try {
+    const user = await User.findById(req.user.id);
+    if (user && user.role === 'artist') {
+      await Artist.findOneAndDelete({ userId: req.user.id });
+    }
+    await User.findByIdAndDelete(req.user.id);
+    res.json({ message: 'Akun berhasil dihapus' });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
 module.exports = router;
