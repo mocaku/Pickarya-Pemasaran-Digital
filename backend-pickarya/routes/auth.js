@@ -109,54 +109,39 @@ router.post('/login', async (req, res) => {
   }
 });
 
-// GET /api/auth/me
-router.get('/me', authMiddleware, async (req, res) => {
+// PATCH /api/auth/me -> ubah nomor WA (dan rekening untuk artist)
+router.patch('/me', authMiddleware, async (req, res) => {
   try {
-    const user = await User.findById(req.user.id);
-    if (!user) return res.status(404).json({ message: 'User tidak ditemukan' });
+    const { phone, gender, bankName, bankAccount } = req.body;
+    const userChanges = {};
+    const artistChanges = {};
 
-    let artist = null;
-    if (user.role === 'artist') {
-      artist = await Artist.findOne({ userId: user._id });
+    if (phone !== undefined) {
+      const p = String(phone).trim();
+      if (!/^\+?\d{8,15}$/.test(p)) {
+        return res.status(400).json({ message: 'Nomor WhatsApp tidak valid' });
+      }
+      userChanges.phone = p;
+      artistChanges.phone = p;
+    }
+    if (gender !== undefined) userChanges.gender = String(gender).slice(0, 20);
+    if (bankName !== undefined) artistChanges.bankName = String(bankName).trim().slice(0, 50);
+    if (bankAccount !== undefined) {
+      const acc = String(bankAccount).trim();
+      if (!/^\d{5,30}$/.test(acc)) {
+        return res.status(400).json({ message: 'Nomor rekening harus berupa angka' });
+      }
+      artistChanges.bankAccount = acc;
     }
 
-    res.json({ user: userResponse(user, artist) });
-  } catch (err) {
-    res.status(500).json({ message: err.message });
-  }
-});
-
-// PUT /api/auth/me
-router.put('/me', authMiddleware, async (req, res) => {
-  try {
-    const { phone, gender, username } = req.body;
-
-    const updatedUser = await User.findByIdAndUpdate(
-      req.user.id,
-      { phone, gender, username },
-      { new: true }
-    );
+    const updatedUser = await User.findByIdAndUpdate(req.user.id, userChanges, { new: true });
+    if (!updatedUser) return res.status(404).json({ message: 'Akun tidak ditemukan' });
 
     let artist = null;
     if (updatedUser.role === 'artist') {
-      artist = await Artist.findOne({ userId: req.user.id });
+      artist = await Artist.findOneAndUpdate({ userId: req.user.id }, artistChanges, { new: true });
     }
-
     res.json({ user: userResponse(updatedUser, artist) });
-  } catch (err) {
-    res.status(500).json({ message: err.message });
-  }
-});
-
-// DELETE /api/auth/me
-router.delete('/me', authMiddleware, async (req, res) => {
-  try {
-    const user = await User.findById(req.user.id);
-    if (user && user.role === 'artist') {
-      await Artist.findOneAndDelete({ userId: req.user.id });
-    }
-    await User.findByIdAndDelete(req.user.id);
-    res.json({ message: 'Akun berhasil dihapus' });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
