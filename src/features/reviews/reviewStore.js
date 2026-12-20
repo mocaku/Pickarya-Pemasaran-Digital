@@ -113,7 +113,12 @@ export async function postReply(row, reply) {
 
 // API publik belum tersedia; jangan menggunakan data privat dari endpoint /reviews.
 export async function listPublicArtistReviews(artist) {
-  if (base) return null
+    if (base) {
+    const id = artist.id ?? artist._id
+    const response = await fetch(`${base}/reviews/artist/${encodeURIComponent(id)}`)
+    if (!response.ok) throw new Error('Ulasan gagal dimuat')
+    return response.json()
+  }
   const rows = await preview(store => store.getAll())
   const owner = previewArtistOwner(artist)
   const userId = artist.artistUserId ?? owner?.id

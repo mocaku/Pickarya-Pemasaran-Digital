@@ -1,21 +1,28 @@
 import { previewArtistOwner } from "./previewIdentity"
 
+
 // New writes are preview-only until the backend contract is implemented.
 export const previewTerms = !import.meta.env.VITE_API_URL && import.meta.env.VITE_PICKARYA_PREVIEW === true
+export const rejectionNotes = !!import.meta.env.VITE_API_URL || previewTerms
 const availabilityKey = "pickaryaPreviewAcceptingOrders_v1"
+
+
 export function todayDate(now = new Date()) {
   return `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")}`
 }
+
 export function validDeadline(value, today = todayDate()) {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value) || value < today) return false
   const date = new Date(`${value}T00:00:00Z`)
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0,10) === value
 }
+
 export function formatDeadline(value) {
   if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return "Belum ditentukan"
   const date = new Date(`${value}T00:00:00Z`)
   return Number.isNaN(date.getTime()) ? "Belum ditentukan" : date.toLocaleDateString("id-ID", {day:"numeric",month:"long",year:"numeric",timeZone:"UTC"})
 }
+
 function readAvailability() {
   try { return JSON.parse(localStorage.getItem(availabilityKey) || "{}") || {} } catch { return {} }
 }

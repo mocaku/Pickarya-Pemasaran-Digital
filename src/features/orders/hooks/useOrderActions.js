@@ -1,4 +1,4 @@
-import { previewTerms, validDeadline } from "../../../shared/utils/orderTerms"
+import { previewTerms, rejectionNotes, validDeadline } from "../../../shared/utils/orderTerms"
 import { creditPreviewOrder } from "../../auth/services/projectProgress"
 import { savePaymentProof } from "../utils/paymentProof"
 import { ORDER_STATUS } from "../constants/orderStatus"
@@ -32,14 +32,14 @@ export function useOrderActions({
   }
 
   const rejectOrderByArtist = async (id, rejectionReason = "") => {
-    if (previewTerms && !rejectionReason.trim()) throw new Error("Alasan penolakan wajib diisi.")
+    if (rejectionNotes && !rejectionReason.trim()) throw new Error("Alasan penolakan wajib diisi.")
     const changes = {
       status: ORDER_STATUS.REJECTED_BY_ARTIST,
       rejectedAt: getCurrentOrderDateTime(),
-      ...(previewTerms && { rejectionReason: rejectionReason.trim() }),
+      ...(rejectionNotes && { rejectionReason: rejectionReason.trim() }),
       cancelledAt: getCurrentOrderDateTime(),
     }
-    await updateOrderStatus(id, 'reject')  // ✅
+    await updateOrderStatus(id, 'reject', { rejectionReason: rejectionReason.trim() })
     setOrders((prevOrders) => updateOrderById(prevOrders, id, changes))
     setSelectedOrder((prevOrder) => updateSelectedOrderById(prevOrder, id, changes))
     showToast("Pesanan ditolak artist", 5000)
@@ -53,7 +53,7 @@ export function useOrderActions({
       ...(previewTerms && { offeredDeadline, artistNote: artistNote.trim() }),
       acceptedAt: getCurrentOrderDateTime(),
     }
-    await updateOrderStatus(id, 'accept', { totalPrice })  // ✅
+    await updateOrderStatus(id, 'accept', { totalPrice })
     setOrders((prevOrders) => updateOrderById(prevOrders, id, changes))
     setSelectedOrder((prevOrder) => updateSelectedOrderById(prevOrder, id, changes))
     showToast(previewTerms ? "Penawaran berhasil diajukan" : "Harga berhasil diajukan", 5000)

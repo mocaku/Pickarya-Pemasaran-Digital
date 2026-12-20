@@ -1,4 +1,4 @@
-import { previewTerms, todayDate, validDeadline, formatDeadline } from "../../../shared/utils/orderTerms"
+import { previewTerms, rejectionNotes, todayDate, validDeadline, formatDeadline } from "../../../shared/utils/orderTerms"
 import OrderReviewAction from "../../reviews/OrderReviewAction"
 import { SUPPORT_LINKS } from "../../../shared/constants/support"
 import { OrderConfirmation, OrderDialog, PriceDetails, ProofButton } from "../components/PaymentTools"
@@ -838,8 +838,8 @@ function OrderDetailPage({
       message: "Apakah kamu yakin ingin menolak pesanan ini? Buyer tidak dapat melanjutkan pesanan yang ditolak.",
       confirmLabel: "Ya, tolak", destructive: true,
       onConfirm: () => rejectOrderByArtist(id, rejectReason),
-      confirmDisabled: previewTerms && !rejectReason.trim(),
-      children: previewTerms && <label>Alasan penolakan (wajib)<textarea className="pk-textarea pk-terms-textarea" rows={3} maxLength={500} value={rejectReason} onChange={e=>setRejectReason(e.target.value)} placeholder="Jelaskan alasanmu kepada buyer…" /></label>,
+      confirmDisabled: rejectionNotes && !rejectReason.trim(),
+      children: rejectionNotes && <label>Alasan penolakan (wajib)<textarea className="pk-textarea pk-terms-textarea" rows={3} maxLength={500} value={rejectReason} onChange={e=>setRejectReason(e.target.value)} placeholder="Jelaskan alasanmu kepada buyer…" /></label>,
     },
     complete: {
       title: "Selesaikan pesanan?",
