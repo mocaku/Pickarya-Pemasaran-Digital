@@ -4,7 +4,28 @@ const Review = require('../models/Review');
 const Order = require('../models/Order');
 const Artist = require('../models/Artist');
 const authMiddleware = require('../Middleware/authmiddleware');
-
+// GET /api/reviews/artist/:artistId -> ulasan publik satu artist (tanpa login)
+router.get('/artist/:artistId', async (req, res) => {
+  try {
+    const artist = await Artist.findById(req.params.artistId).catch(() => null);
+    if (!artist) return res.json([]);
+    const rows = await Review.find({ artistUserId: String(artist.userId) })
+      .sort({ createdAt: -1 })
+      .select('orderId buyer product stars text image reply createdAt');
+    res.json(rows.map(r => ({
+      _id: r.orderId,
+      buyer: r.buyer,
+      product: r.product,
+      stars: r.stars,
+      text: r.text,
+      image: r.image,
+      reply: r.reply,
+      createdAt: r.createdAt,
+    })));
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
 router.use(authMiddleware);
 
 const bad = (message, status = 400) => Object.assign(new Error(message), { status });
