@@ -57,7 +57,7 @@ import "./shared/styles/marketplaceTheme.css"
 import "./shared/styles/pikaTheme.css"
 import "./shared/styles/refinementTheme.css"
 import "./shared/styles/orderTerms.css"
-import { previewTerms, acceptingOrders, setPreviewAvailability, validDeadline } from "./shared/utils/orderTerms"
+import { previewTerms, deadlineTerms, acceptingOrders, setPreviewAvailability, validDeadline } from "./shared/utils/orderTerms"
 
 function publication(portfolio) {
   return JSON.stringify([
@@ -874,9 +874,9 @@ if (!selectedProduct || !Number.isSafeInteger(Number(quantity)) || Number(quanti
 setShowError(true)
 return
 }
-if (previewTerms && !validDeadline(requestedDeadline)) throw new Error("Pilih ekspektasi deadline yang valid.")
+if (deadlineTerms && !validDeadline(requestedDeadline)) throw new Error("Pilih ekspektasi deadline yang valid.")
 if (mode === "direct" && acceptingOrders(selectedArtist) === false) throw new Error("Artist sedang tidak menerima pesanan baru.")
-const draft = { ...(previewTerms && { requestedDeadline }), artistId: selectedArtist._id || selectedArtist.id, artistName: selectedArtist.name,
+const draft = { ...(deadlineTerms && { requestedDeadline }), artistId: selectedArtist._id || selectedArtist.id, artistName: selectedArtist.name,
 ...(!import.meta.env.VITE_API_URL && { artistUserId: selectedArtist.artistUserId }),
 product: selectedProduct.tag,
     productCoverImageUrl: selectedProduct.coverImageUrl || "",

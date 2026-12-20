@@ -1,4 +1,4 @@
-import { previewTerms, todayDate, validDeadline } from "../../../shared/utils/orderTerms"
+import { deadlineTerms, todayDate, validDeadline } from "../../../shared/utils/orderTerms"
 import { useState } from "react"
 import { IoChevronDown, IoChevronUp } from "react-icons/io5"
 import { FiAlertCircle } from "react-icons/fi"
@@ -29,7 +29,7 @@ function BriefPage({
   const [error, setError] = useState("")
 
   async function submit(mode) {
-    if (previewTerms && !validDeadline(requestedDeadline)) { setError("Pilih ekspektasi deadline hari ini atau setelahnya."); return }
+    if (deadlineTerms && !validDeadline(requestedDeadline)) { setError("Pilih ekspektasi deadline hari ini atau setelahnya."); return }
     setBusy(true)
     setError("")
     try { await handleSubmitBrief(mode, files, requestKey) }
@@ -126,7 +126,7 @@ function BriefPage({
           )}
         </div>
 
-        {previewTerms && <div>
+        {deadlineTerms&& <div>
           <label className="pk-label" htmlFor="requested-deadline">Ekspektasi deadline</label>
           <input id="requested-deadline" className="pk-input pk-date-input" type="date" min={todayDate()} value={requestedDeadline} required onChange={e=>{setRequestedDeadline(e.target.value);setError("")}} />
           <p className="pk-terms-hint">Tanggal ini merupakan ekspektasimu. Artist dapat mengajukan deadline lain sesuai kesanggupannya.</p>

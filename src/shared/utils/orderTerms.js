@@ -6,6 +6,7 @@ export const previewTerms = !import.meta.env.VITE_API_URL && import.meta.env.VIT
 export const rejectionNotes = !!import.meta.env.VITE_API_URL || previewTerms
 export const catalogFilters = !!import.meta.env.VITE_API_URL || previewTerms
 export const offerTerms = !!import.meta.env.VITE_API_URL || previewTerms
+export const deadlineTerms = !!import.meta.env.VITE_API_URL || previewTerms
 const availabilityKey = "pickaryaPreviewAcceptingOrders_v1"
 
 
