@@ -1,4 +1,4 @@
-import { previewTerms, rejectionNotes, todayDate, validDeadline, formatDeadline } from "../../../shared/utils/orderTerms"
+import { previewTerms, rejectionNotes, offerTerms, todayDate, validDeadline, formatDeadline } from "../../../shared/utils/orderTerms"
 import OrderReviewAction from "../../reviews/OrderReviewAction"
 import { SUPPORT_LINKS } from "../../../shared/constants/support"
 import { OrderConfirmation, OrderDialog, PriceDetails, ProofButton } from "../components/PaymentTools"
@@ -208,7 +208,7 @@ function OrderDetailPage({
   }
 
   const handleAcceptOrder = async () => {
-    if (offerBusy || !Number.isSafeInteger(priceNumber) || priceNumber <= 0 || (previewTerms && !validDeadline(offeredDeadline))) return
+    if (offerBusy || !Number.isSafeInteger(priceNumber) || priceNumber <= 0 || (offerTerms && !validDeadline(offeredDeadline))) return
     setOfferBusy(true); setOfferError("")
     try {
       await acceptOrderByArtist(id, priceNumber, offeredDeadline, artistNote)
@@ -853,21 +853,21 @@ function OrderDetailPage({
     <>
       {confirmation && <OrderConfirmation {...confirmation} onCancel={() => setConfirmAction(null)} />}
       {showPricePopup && (
-        <OrderDialog title={previewTerms ? "Ajukan penawaran" : "Tentukan harga pesanan"} onCancel={() => {if (!offerBusy) setShowPricePopup(false)}}>
-          {previewTerms && <p className="pk-terms-hint">Ekspektasi buyer: <strong>{formatDeadline(selectedOrder.requestedDeadline)}</strong></p>}
+        <OrderDialog title={offerTerms ? "Ajukan penawaran" : "Tentukan harga pesanan"} onCancel={() => {if (!offerBusy) setShowPricePopup(false)}}>
+          {offerTerms && <p className="pk-terms-hint">Ekspektasi buyer: <strong>{formatDeadline(selectedOrder.requestedDeadline)}</strong></p>}
           <label>Harga final (Rp)
             <input className="pk-input" autoFocus inputMode="numeric"
               disabled={offerBusy} value={finalPriceInput} onChange={handlePriceChange} />
           </label>
           <p>Setelah biaya layanan 10%, kamu menerima <strong>{formatRupiah(receivedAmount)}</strong>.</p>
-          {previewTerms && <>
+          {offerTerms && <>
             <label>Deadline yang disanggupi<input className="pk-input pk-date-input" type="date" min={todayDate()} required value={offeredDeadline} disabled={offerBusy} onChange={e=>setOfferedDeadline(e.target.value)} /></label>
             <label>Catatan untuk buyer (opsional)<textarea className="pk-textarea pk-terms-textarea" rows={3} maxLength={500} disabled={offerBusy} value={artistNote} onChange={e=>setArtistNote(e.target.value)} placeholder="Misalnya perubahan deadline atau detail brief…" /></label>
           </>}
           {offerError && <p role="alert">{offerError}</p>}
           <footer>
             <button className="pk-btn pk-btn-ghost" disabled={offerBusy} onClick={() => setShowPricePopup(false)}>Batal</button>
-            <button className="pk-btn pk-btn-primary" disabled={offerBusy || !Number.isSafeInteger(priceNumber) || !priceNumber || (previewTerms && !validDeadline(offeredDeadline))} onClick={handleAcceptOrder}>{offerBusy ? "Mengirim…" : "Ajukan"}</button>
+            <button className="pk-btn pk-btn-primary" disabled={offerBusy || !Number.isSafeInteger(priceNumber) || !priceNumber || (offerTerms && !validDeadline(offeredDeadline))} onClick={handleAcceptOrder}>{offerBusy ? "Mengirim…" : "Ajukan"}</button>
           </footer>
         </OrderDialog>
       )}

@@ -1,4 +1,4 @@
-import { previewTerms, rejectionNotes, validDeadline } from "../../../shared/utils/orderTerms"
+import { previewTerms, rejectionNotes, offerTerms, validDeadline } from "../../../shared/utils/orderTerms"
 import { creditPreviewOrder } from "../../auth/services/projectProgress"
 import { savePaymentProof } from "../utils/paymentProof"
 import { ORDER_STATUS } from "../constants/orderStatus"
@@ -46,17 +46,17 @@ export function useOrderActions({
   }
 
   const acceptOrderByArtist = async (id, totalPrice, offeredDeadline, artistNote = "") => {
-    if (previewTerms && !validDeadline(offeredDeadline)) throw new Error("Pilih deadline yang valid.")
+    if (offerTerms && !validDeadline(offeredDeadline)) throw new Error("Pilih deadline yang valid.")
     const changes = {
       status: ORDER_STATUS.ACCEPTED,
       totalPrice,
-      ...(previewTerms && { offeredDeadline, artistNote: artistNote.trim() }),
+      ...(offerTerms && { offeredDeadline, artistNote: artistNote.trim() }),
       acceptedAt: getCurrentOrderDateTime(),
     }
-    await updateOrderStatus(id, 'accept', { totalPrice })
+    await updateOrderStatus(id, 'accept', { totalPrice, ...(offerTerms && { offeredDeadline, artistNote: artistNote.trim() }) })
     setOrders((prevOrders) => updateOrderById(prevOrders, id, changes))
     setSelectedOrder((prevOrder) => updateSelectedOrderById(prevOrder, id, changes))
-    showToast(previewTerms ? "Penawaran berhasil diajukan" : "Harga berhasil diajukan", 5000)
+    showToast(offerTerms ? "Penawaran berhasil diajukan" : "Harga berhasil diajukan", 5000)
   }
 
   const confirmPaymentByBuyer = async (id, file) => {
