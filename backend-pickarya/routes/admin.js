@@ -1,16 +1,31 @@
 const express = require('express');
+const crypto = require('crypto');
+const jwt = require('jsonwebtoken');
 const router = express.Router();
 const Order = require('../models/Order');
 const ProofFile = require('../models/ProofFile');
 
+// Bandingkan teks tanpa bocor lewat waktu respons
+function safeEqual(a, b) {
+  const ha = crypto.createHash('sha256').update(String(a)).digest();
+  const hb = crypto.createHash('sha256').update(String(b)).digest();
+  return crypto.timingSafeEqual(ha, hb);
+}
+
 // POST /api/admin/login
 router.post('/login', (req, res) => {
-  const { username, password } = req.body;
-  const ADMIN_USER = process.env.ADMIN_USERNAME || 'admin';
-  const ADMIN_PASS = process.env.ADMIN_PASSWORD || 'pickarya2024';
+  const { username, password } = req.body || {};
+  const ADMIN_USER = process.env.ADMIN_USERNAME;
+  const ADMIN_PASS = process.env.ADMIN_PASSWORD;
 
-  if (username === ADMIN_USER && password === ADMIN_PASS) {
-    return res.json({ success: true, token: 'pickarya-admin-token' });
+  // Tanpa variabel di server, login admin ditolak (tidak ada password cadangan)
+  if (!ADMIN_USER || !ADMIN_PASS || !process.env.JWT_SECRET) {
+    return res.status(503).json({ success: false, message: 'Login admin belum dikonfigurasi di server' });
+  }
+
+  if (safeEqual(username, ADMIN_USER) && safeEqual(password, ADMIN_PASS)) {
+    const token = jwt.sign({ role: 'admin' }, process.env.JWT_SECRET, { expiresIn: '8h' });
+    return res.json({ success: true, token });
   }
   return res.status(401).json({ success: false, message: 'Username atau password salah' });
 });
@@ -38,7 +53,7 @@ router.get('/orders', adminGuard, async (req, res) => {
     res.status(500).json({ error: err.message });
   }
 });
-// PATCH /api/admin/orders/:id/confirm-payment
+
 // PATCH /api/admin/orders/:id/confirm-payment
 router.patch('/orders/:id/confirm-payment', adminGuard, async (req, res) => {
   try {
@@ -76,9 +91,14 @@ router.get('/orders/:id/proof-file', adminGuard, async (req, res) => {
   }
 });
 
+// Penjaga admin: token harus JWT asli yang diterbitkan login admin
 function adminGuard(req, res, next) {
-  const token = req.headers['x-admin-token'];
-  if (token === 'pickarya-admin-token') return next();
+  try {
+    const payload = jwt.verify(req.headers['x-admin-token'] || '', process.env.JWT_SECRET);
+    if (payload.role === 'admin') return next();
+  } catch (e) {
+    // token salah atau kedaluwarsa
+  }
   return res.status(403).json({ error: 'Unauthorized' });
 }
 
