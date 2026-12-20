@@ -1,5 +1,5 @@
 import { listPublicArtistReviews, ratingInfo } from "../../reviews/reviewStore"
-import { sortByRating, previewTerms } from "../../../shared/utils/orderTerms"
+import { sortByRating, catalogFilters } from "../../../shared/utils/orderTerms"
 import { useEffect, useRef, useState } from "react"
 import { HiOutlineAdjustmentsHorizontal } from "react-icons/hi2"
 import Pika from "../../../shared/components/Pika"
@@ -154,7 +154,7 @@ function BuyerHomePage({
                   })}
                 </div>
 
-                {previewTerms && <>
+                {catalogFilters && <>
                   <hr className="pk-divider" />
                   <p className="pk-filter-extra-label">Urutkan & ketersediaan</p>
                   <div className="pk-filter-extra">
