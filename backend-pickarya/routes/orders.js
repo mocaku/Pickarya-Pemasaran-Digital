@@ -1,4 +1,3 @@
-
 const express = require('express');
 const router = express.Router();
 const Order = require('../models/Order');
@@ -8,280 +7,159 @@ const ProofFile = require('../models/ProofFile');
 
 router.use(authMiddleware);
 
-// CREATE order baru
-router.post('/', async (req, res) => {
-  try {
-    const newOrder = new Order(req.body);
-    const savedOrder = await newOrder.save();
-    res.status(201).json(savedOrder);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
+// ====== Pembantu keamanan ======
+// Apakah user yang login adalah buyer / artist pemilik pesanan ini?
+async function ownsOrder(req, order, role) {
+  if (role === 'buyer') {
+    return req.user.role === 'buyer' && String(order.buyerId) === String(req.user.id);
   }
-});
-
-// GET semua order
-router.get('/', async (req, res) => {
-  try {
-    const { buyerId, artistId } = req.query;
-    const filter = {};
-    if (buyerId) filter.buyerId = buyerId;
-    if (artistId) {
-      const artistDoc = await Artist.findOne({ userId: artistId });
-      if (artistDoc) {
-        filter.$or = [
-          { artistId: String(artistDoc._id) },
-          { artistId: artistId },
-        ];
-      } else {
-        filter.artistId = artistId;
-      }
-    }
-    const orders = await Order.find(filter).sort({ createdAt: -1 });
-    res.json(orders);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
-// GET 1 order by ID
-router.get('/:id', async (req, res) => {
-  try {
-    const order = await Order.findById(req.params.id);
-    if (!order) return res.status(404).json({ error: 'Order not found' });
-    res.json(order);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
-// UPDATE order
-router.put('/:id', async (req, res) => {
-  try {
-    const updatedOrder = await Order.findByIdAndUpdate(req.params.id, req.body, { new: true });
-    res.json(updatedOrder);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
-// DELETE order
-router.delete('/:id', async (req, res) => {
-  try {
-    await Order.findByIdAndDelete(req.params.id);
-    res.json({ message: 'Order deleted' });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
-// PATCH cancel
-router.patch('/:id/cancel', async (req, res) => {
-  try {
-    const order = await Order.findByIdAndUpdate(
-      req.params.id,
-      { status: 'cancelled_by_buyer', cancelledAt: new Date() },
-      { new: true }
-    );
-    res.json(order);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
-// Pastikan yang login adalah artist pemilik pesanan ini
-async function loadOwnOrder(req, res) {
-  if (req.user.role !== 'artist') {
-    res.status(403).json({ error: 'Hanya artist yang bisa melakukan ini' });
-    return null;
-  }
-  const order = await Order.findById(req.params.id);
-  if (!order) {
-    res.status(404).json({ error: 'Order not found' });
-    return null;
-  }
+  if (req.user.role !== 'artist') return false;
   const artist = await Artist.findOne({ userId: req.user.id });
-  const owner = [String(req.user.id), artist && String(artist._id)];
-  if (!owner.includes(String(order.artistId))) {
-    res.status(403).json({ error: 'Ini bukan pesanan kamu' });
+  const ids = [String(req.user.id), artist && String(artist._id)];
+  return ids.includes(String(order.artistId));
+}
+
+// Muat pesanan + pastikan peran, kepemilikan, dan status sesuai
+async function loadOrder(req, res, role, allowed) {
+  if (req.user.role !== role) {
+    res.status(403).json({ message: 'Aksi ini hanya untuk ' + role });
     return null;
   }
-  if (order.status !== 'waiting') {
-    res.status(400).json({ error: 'Pesanan sudah diproses' });
+  const order = await Order.findById(req.params.id).catch(() => null);
+  if (!order) {
+    res.status(404).json({ message: 'Pesanan tidak ditemukan' });
+    return null;
+  }
+  if (!(await ownsOrder(req, order, role))) {
+    res.status(403).json({ message: 'Ini bukan pesanan kamu' });
+    return null;
+  }
+  if (!allowed.includes(order.status)) {
+    res.status(400).json({ message: 'Status pesanan tidak sesuai untuk aksi ini' });
     return null;
   }
   return order;
 }
 
-router.patch('/:id/accept', async (req, res) => {
+// Link harus http(s), supaya tidak bisa menyimpan javascript:...
+function cleanLink(value) {
+  const s = typeof value === 'string' ? value.trim() : '';
+  return /^https?:\/\/\S{1,1000}$/i.test(s) ? s : null;
+}
+const BAD_LINK = 'Link tidak valid, harus diawali http:// atau https://';
+
+// Satu bentuk untuk semua aksi PATCH: cek -> ubah -> simpan
+function action(role, allowed, apply) {
+  return async (req, res) => {
+    try {
+      const order = await loadOrder(req, res, role, allowed);
+      if (!order) return;
+      const problem = apply(order, req.body || {});
+      if (problem) return res.status(400).json({ message: problem });
+      await order.save();
+      res.json(order);
+    } catch (err) {
+      res.status(500).json({ message: err.message });
+    }
+  };
+}
+
+// ====== Baca pesanan ======
+// GET /api/orders -> hanya pesanan milik user yang login (query buyerId/artistId diabaikan)
+router.get('/', async (req, res) => {
   try {
-    const order = await loadOwnOrder(req, res);
-    if (!order) return;
-    const { totalPrice, offeredDeadline, artistNote } = req.body;
-    order.status = 'accepted';
-    order.acceptedAt = new Date();
-    if (totalPrice !== undefined) order.totalPrice = String(totalPrice);
-    order.offeredDeadline = String(offeredDeadline || '');
-    order.artistNote = String(artistNote || '').slice(0, 1000);
-    await order.save();
-    res.json(order);
+    let filter;
+    if (req.user.role === 'buyer') {
+      filter = { buyerId: String(req.user.id) };
+    } else if (req.user.role === 'artist') {
+      const artist = await Artist.findOne({ userId: req.user.id });
+      const ids = [String(req.user.id)];
+      if (artist) ids.push(String(artist._id));
+      filter = { artistId: { $in: ids } };
+    } else {
+      return res.json([]);
+    }
+    res.json(await Order.find(filter).sort({ createdAt: -1 }));
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ message: err.message });
   }
 });
 
-router.patch('/:id/reject', async (req, res) => {
+router.get('/:id', async (req, res) => {
   try {
-    const order = await loadOwnOrder(req, res);
-    if (!order) return;
-    order.status = 'rejected_by_artist';
-    order.rejectedAt = new Date();
-    order.cancelledAt = new Date();
-    order.rejectionReason = String(req.body.rejectionReason || '').slice(0, 1000);
-    await order.save();
+    const order = await Order.findById(req.params.id).catch(() => null);
+    if (!order) return res.status(404).json({ message: 'Pesanan tidak ditemukan' });
+    const allowed = (await ownsOrder(req, order, 'buyer')) || (await ownsOrder(req, order, 'artist'));
+    if (!allowed) return res.status(403).json({ message: 'Ini bukan pesanan kamu' });
     res.json(order);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ message: err.message });
   }
 });
 
-// PATCH reject
-router.patch('/:id/reject', async (req, res) => {
-  try {
-    const order = await Order.findByIdAndUpdate(
-      req.params.id,
-      { status: 'rejected_by_artist', 
-        rejectedAt: new Date(),
-        cancelledAt: new Date()
-      },
-      { new: true }
-    );
-    res.json(order);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
+// ====== Alur status ======
+router.patch('/:id/cancel', action('buyer', ['waiting', 'accepted'], (o) => {
+  o.status = 'cancelled_by_buyer';
+  o.cancelledAt = new Date();
+}));
 
-// PATCH buyer-confirm-payment
-router.patch('/:id/buyer-confirm-payment', async (req, res) => {
-  try {
-    const { paymentProofLink } = req.body;
-    const order = await Order.findByIdAndUpdate(
-      req.params.id,
-      { 
-        status: 'buyer_confirmed_payment', 
-        paymentConfirmedAt: new Date(),
-        paymentProofLink: paymentProofLink || ''
-      },
-      { new: true }
-    );
-    res.json(order);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
+router.patch('/:id/accept', action('artist', ['waiting'], (o, b) => {
+  o.status = 'accepted';
+  o.acceptedAt = new Date();
+  if (b.totalPrice !== undefined) o.totalPrice = String(b.totalPrice).slice(0, 50);
+  o.offeredDeadline = String(b.offeredDeadline || '').slice(0, 20);
+  o.artistNote = String(b.artistNote || '').slice(0, 1000);
+}));
 
-// PATCH upload-result
-router.patch('/:id/upload-result', async (req, res) => {
-  try {
-    const { resultLink } = req.body;
-    const order = await Order.findByIdAndUpdate(
-      req.params.id,
-      { status: 'result_uploaded', resultUploadedAt: new Date(), resultLink },
-      { new: true }
-    );
-    res.json(order);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
+router.patch('/:id/reject', action('artist', ['waiting'], (o, b) => {
+  o.status = 'rejected_by_artist';
+  o.rejectedAt = new Date();
+  o.cancelledAt = new Date();
+  o.rejectionReason = String(b.rejectionReason || '').slice(0, 1000);
+}));
 
-// PATCH request-revision
-router.patch('/:id/request-revision', async (req, res) => {
-  try {
-    const { revisionDescription, revisionSupportLink } = req.body;
-    const order = await Order.findByIdAndUpdate(
-      req.params.id,
-      { status: 'revision_requested', revisionRequestedAt: new Date(), revisionDescription, revisionSupportLink },
-      { new: true }
-    );
-    res.json(order);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
+router.patch('/:id/upload-result', action('artist', ['paid_confirmed'], (o, b) => {
+  const link = cleanLink(b.resultLink);
+  if (!link) return BAD_LINK;
+  o.status = 'result_uploaded';
+  o.resultUploadedAt = new Date();
+  o.resultLink = link;
+}));
 
-// PATCH upload-revision
-router.patch('/:id/upload-revision', async (req, res) => {
-  try {
-    const { revisionLink } = req.body;
-    const order = await Order.findByIdAndUpdate(
-      req.params.id,
-      { status: 'revision_uploaded', revisionUploadedAt: new Date(), revisionLink },
-      { new: true }
-    );
-    res.json(order);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
+router.patch('/:id/update-result-link', action('artist', ['result_uploaded'], (o, b) => {
+  const link = cleanLink(b.resultLink);
+  if (!link) return BAD_LINK;
+  o.resultLink = link;
+}));
 
-// PATCH complete
-router.patch('/:id/complete', async (req, res) => {
-  try {
-    const order = await Order.findByIdAndUpdate(
-      req.params.id,
-      { status: 'completed', completedAt: new Date() },
-      { new: true }
-    );
-    res.json(order);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-// PATCH update-payment-proof
-router.patch('/:id/update-payment-proof', async (req, res) => {
-  try {
-    const { paymentProofLink } = req.body;
-    const order = await Order.findByIdAndUpdate(
-      req.params.id,
-      { paymentProofLink },
-      { new: true }
-    );
-    res.json(order);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
+router.patch('/:id/request-revision', action('buyer', ['result_uploaded'], (o, b) => {
+  const support = b.revisionSupportLink ? cleanLink(b.revisionSupportLink) : '';
+  if (support === null) return BAD_LINK;
+  o.status = 'revision_requested';
+  o.revisionRequestedAt = new Date();
+  o.revisionDescription = String(b.revisionDescription || '').slice(0, 2000);
+  o.revisionSupportLink = support;
+}));
 
-// PATCH update-result-link
-router.patch('/:id/update-result-link', async (req, res) => {
-  try {
-    const { resultLink } = req.body;
-    const order = await Order.findByIdAndUpdate(
-      req.params.id,
-      { resultLink },
-      { new: true }
-    );
-    res.json(order);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
+router.patch('/:id/upload-revision', action('artist', ['revision_requested'], (o, b) => {
+  const link = cleanLink(b.revisionLink);
+  if (!link) return BAD_LINK;
+  o.status = 'revision_uploaded';
+  o.revisionUploadedAt = new Date();
+  o.revisionLink = link;
+}));
 
-// PATCH update-revision-link
-router.patch('/:id/update-revision-link', async (req, res) => {
-  try {
-    const { revisionLink } = req.body;
-    const order = await Order.findByIdAndUpdate(
-      req.params.id,
-      { revisionLink },
-      { new: true }
-    );
-    res.json(order);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
+router.patch('/:id/update-revision-link', action('artist', ['revision_uploaded'], (o, b) => {
+  const link = cleanLink(b.revisionLink);
+  if (!link) return BAD_LINK;
+  o.revisionLink = link;
+}));
+
+router.patch('/:id/complete', action('buyer', ['result_uploaded', 'revision_uploaded'], (o) => {
+  o.status = 'completed';
+  o.completedAt = new Date();
+}));
+
 // ====== Bukti pembayaran ======
 const proofBody = express.raw({ type: ['image/png', 'image/jpeg', 'application/pdf'], limit: '5mb' });
 
@@ -347,4 +225,5 @@ router.get('/:id/proof-file', async (req, res) => {
     res.status(500).json({ message: err.message });
   }
 });
+
 module.exports = router;
