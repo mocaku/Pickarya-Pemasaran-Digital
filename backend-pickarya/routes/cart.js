@@ -21,6 +21,46 @@ const fail = (res, err) => {
 
 router.use(authMiddleware);
 
+
+const MIME = {
+  jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', pdf: 'application/pdf',
+  ppt: 'application/vnd.ms-powerpoint',
+  pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  doc: 'application/msword',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+};
+
+// GET /api/cart/files/:id/:fileId -> unduh lampiran brief
+// Buyer: file miliknya. Artist: hanya lampiran dari pesanan yang ditujukan kepadanya.
+router.get('/files/:id/:fileId', async (req, res) => {
+  try {
+    const file = await CartFile.findOne({ fileId: req.params.fileId });
+    if (!file) return res.status(404).json({ message: 'File tidak ditemukan' });
+
+    let allowed = false;
+    if (req.user.role === 'buyer') {
+      allowed = String(file.buyerId) === String(req.user.id);
+    } else if (req.user.role === 'artist') {
+      const order = await Order.findById(req.params.id).catch(() => null);
+      if (order && order.briefFiles.some(f => f.id === file.fileId)) {
+        const artist = await Artist.findOne({ userId: req.user.id });
+        const ids = [String(req.user.id), artist && String(artist._id)];
+        allowed = ids.includes(String(order.artistId));
+      }
+    }
+    if (!allowed) return res.status(403).json({ message: 'Tidak boleh mengakses file ini' });
+
+    const ext = String(file.name).split('.').pop().toLowerCase();
+    res.set({
+      'Content-Type': MIME[ext] || 'application/octet-stream',
+      'Content-Disposition': 'attachment',
+      'X-Content-Type-Options': 'nosniff',
+    });
+    res.send(file.data);
+  } catch (err) {
+    fail(res, err);
+  }
+});
 // Keranjang hanya untuk buyer
 router.use((req, res, next) => {
   if (req.user.role !== 'buyer') {
