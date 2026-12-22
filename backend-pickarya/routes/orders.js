@@ -4,6 +4,8 @@ const Order = require('../models/Order');
 const Artist = require('../models/Artist');
 const authMiddleware = require('../Middleware/authmiddleware');
 const ProofFile = require('../models/ProofFile');
+const CartFile = require('../models/CartFile');
+const crypto = require('crypto');
 
 router.use(authMiddleware);
 
@@ -54,7 +56,7 @@ function action(role, allowed, apply) {
     try {
       const order = await loadOrder(req, res, role, allowed);
       if (!order) return;
-      const problem = apply(order, req.body || {});
+      const problem = await apply(order, req.body || {});
       if (problem) return res.status(400).json({ message: problem });
       await order.save();
       res.json(order);
@@ -132,13 +134,35 @@ router.patch('/:id/update-result-link', action('artist', ['result_uploaded'], (o
   o.resultLink = link;
 }));
 
-router.patch('/:id/request-revision', action('buyer', ['result_uploaded'], (o, b) => {
+const REV_EXT = ['jpg', 'jpeg', 'png', 'pdf', 'ppt', 'pptx', 'doc', 'docx'];
+async function saveRevisionFiles(files, buyerId) {
+  if (files === undefined) return [];
+  if (!Array.isArray(files) || files.length > 3) throw new Error('Maksimal 3 lampiran');
+  const saved = [];
+  for (const f of files) {
+    const name = String(f.name || '');
+    const ext = name.split('.').pop().toLowerCase();
+    if (!REV_EXT.includes(ext)) throw new Error('Tipe file tidak diizinkan: ' + name);
+    const buf = Buffer.from(String(f.data || ''), 'base64');
+    if (!buf.length || buf.length > 5 * 1024 * 1024) throw new Error('Ukuran file tidak valid: ' + name);
+    const fileId = crypto.randomUUID();
+    await CartFile.create({ fileId, buyerId: String(buyerId), name, size: buf.length, data: buf });
+    saved.push({ id: fileId, name });
+  }
+  return saved;
+}
+
+router.patch('/:id/request-revision', action('buyer', ['result_uploaded'], async (o, b) => {
   const support = b.revisionSupportLink ? cleanLink(b.revisionSupportLink) : '';
   if (support === null) return BAD_LINK;
+  let saved;
+  try { saved = await saveRevisionFiles(b.files, o.buyerId); }
+  catch (err) { return err.message; }
   o.status = 'revision_requested';
   o.revisionRequestedAt = new Date();
   o.revisionDescription = String(b.revisionDescription || '').slice(0, 2000);
   o.revisionSupportLink = support;
+  o.revisionFiles = saved;
 }));
 
 router.patch('/:id/upload-revision', action('artist', ['revision_requested'], (o, b) => {

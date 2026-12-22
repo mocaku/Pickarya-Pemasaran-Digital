@@ -43,7 +43,7 @@ router.get('/', async (req, res) => {
 // ✅ HARUS di atas /:id
 router.get('/user/:userId', async (req, res) => {
   try {
-    const artist = await Artist.findOne({ userId: req.params.userId });
+    const artist = await Artist.findOne({ userId: req.params.userId }).select(PUBLIC_FIELDS);
     if (!artist) return res.status(404).json({ message: 'Artist tidak ditemukan' });
     res.json(artist);
   } catch (err) {
@@ -54,7 +54,7 @@ router.get('/user/:userId', async (req, res) => {
 // GET artist by ID — di bawah /user/:userId
 router.get('/:id', async (req, res) => {
   try {
-    const artist = await Artist.findById(req.params.id);
+    const artist = await Artist.findById(req.params.id).select(PUBLIC_FIELDS);
     if (!artist) return res.status(404).json({ message: 'Artist tidak ditemukan' });
     res.json(artist);
   } catch (err) {

@@ -42,7 +42,7 @@ router.get('/files/:id/:fileId', async (req, res) => {
       allowed = String(file.buyerId) === String(req.user.id);
     } else if (req.user.role === 'artist') {
       const order = await Order.findById(req.params.id).catch(() => null);
-      if (order && order.briefFiles.some(f => f.id === file.fileId)) {
+      if (order && [...order.briefFiles, ...(order.revisionFiles || [])].some(f => f.id === file.fileId)) {
         const artist = await Artist.findOne({ userId: req.user.id });
         const ids = [String(req.user.id), artist && String(artist._id)];
         allowed = ids.includes(String(order.artistId));
