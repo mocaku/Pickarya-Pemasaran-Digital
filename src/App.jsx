@@ -809,7 +809,7 @@ const matchSearch =
 
 const matchCategory =
   selectedCategories.length === 0 ||
-  artist.tags.some((tag) => selectedCategories.includes(tag))
+  artist.tags.some((tag) => selectedCategories.some((cat) => String(cat).replace("#", "").trim().toLowerCase() === String(tag).replace("#", "").trim().toLowerCase()))
 
 const matchLevel =
   selectedLevels.length === 0 ||
