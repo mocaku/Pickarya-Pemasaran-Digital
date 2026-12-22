@@ -5,6 +5,8 @@ const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const authMiddleware = require('../Middleware/authmiddleware');
 const Artist = require('../models/Artist');
+const Order = require('../models/Order');
+const Review = require('../models/Review');
 
 const generateToken = (user) => {
   return jwt.sign(
@@ -109,12 +111,36 @@ router.post('/login', async (req, res) => {
   }
 });
 
-// PATCH /api/auth/me -> ubah nomor WA (dan rekening untuk artist)
 router.patch('/me', authMiddleware, async (req, res) => {
   try {
-    const { phone, gender, bankName, bankAccount } = req.body;
+    const { phone, gender, bankName, bankAccount, username } = req.body;
     const userChanges = {};
     const artistChanges = {};
+    let newUsername = null;
+
+    if (username !== undefined) {
+      const current = await User.findById(req.user.id);
+      if (!current) return res.status(404).json({ message: 'Akun tidak ditemukan' });
+      const next = String(username).trim().toLowerCase();
+      if (next !== current.username) {
+        if (!/^[a-z0-9_.]{3,20}$/.test(next)) {
+          return res.status(400).json({ message: 'Username harus 3-20 karakter: huruf kecil, angka, titik, atau garis bawah' });
+        }
+        if (current.usernameChangedAt) {
+          const bolehLagi = new Date(current.usernameChangedAt.getTime() + 30 * 24 * 60 * 60 * 1000);
+          if (Date.now() < bolehLagi.getTime()) {
+            const tgl = bolehLagi.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+            return res.status(400).json({ message: `Username baru bisa diganti lagi mulai ${tgl}` });
+          }
+        }
+        const dipakai = await User.findOne({ username: next, _id: { $ne: req.user.id } });
+        if (dipakai) return res.status(400).json({ message: 'Username sudah digunakan' });
+        userChanges.username = next;
+        userChanges.usernameChangedAt = new Date();
+        artistChanges.name = next;
+        newUsername = next;
+      }
+    }
 
     if (phone !== undefined) {
       const p = String(phone).trim();
@@ -141,8 +167,23 @@ router.patch('/me', authMiddleware, async (req, res) => {
     if (updatedUser.role === 'artist') {
       artist = await Artist.findOneAndUpdate({ userId: req.user.id }, artistChanges, { new: true });
     }
+
+    // Samakan nama di pesanan dan ulasan lama
+    if (newUsername) {
+      const uid = String(req.user.id);
+      if (updatedUser.role === 'buyer') {
+        await Order.updateMany({ buyerId: uid }, { buyer: newUsername });
+        await Review.updateMany({ buyerId: uid }, { buyer: newUsername });
+      } else {
+        const ids = [uid, ...(artist ? [String(artist._id)] : [])];
+        await Order.updateMany({ artistId: { $in: ids } }, { artist: newUsername });
+        await Review.updateMany({ artistUserId: uid }, { artist: newUsername });
+      }
+    }
+
     res.json({ user: userResponse(updatedUser, artist) });
   } catch (err) {
+    if (err.code === 11000) return res.status(400).json({ message: 'Username sudah digunakan' });
     res.status(500).json({ message: err.message });
   }
 });

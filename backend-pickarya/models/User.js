@@ -8,6 +8,7 @@ const userSchema = new mongoose.Schema({
   artistLevel: { type: String, default: null },
   phone: { type: String, default: '' },
   gender: { type: String, default: '' },
+  usernameChangedAt: { type: Date, default: null },
 }, { timestamps: true });
 
 module.exports = mongoose.model('User', userSchema);
