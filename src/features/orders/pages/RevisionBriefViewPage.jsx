@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { FiX } from "react-icons/fi"
+import OrderFiles from "../../cart/OrderFiles"
 
 function RevisionFile({ file }) {
   const [url, setUrl] = useState("")
@@ -133,7 +134,7 @@ function RevisionBriefViewPage({
 
       <div>
         <p className="pk-label">File pendukung</p>
-        {selectedOrder.revisionFiles?.length ? selectedOrder.revisionFiles.map((file, index) => <RevisionFile key={index} file={file}/>) : !supportHref && <p>Tidak ada file pendukung.</p>}
+        {selectedOrder.revisionFiles?.length ? (selectedOrder.revisionFiles[0] instanceof Blob ? selectedOrder.revisionFiles.map((file, index) => <RevisionFile key={index} file={file}/>) : <OrderFiles order={selectedOrder} files={selectedOrder.revisionFiles}/>) : !supportHref && <p>Tidak ada file pendukung.</p>}
         <p className="brief-file-help">Brief revisi sudah dikirim dan tidak dapat diubah.</p>
       </div>
       {/* Link lama tetap tersedia untuk pesanan sebelumnya. */}

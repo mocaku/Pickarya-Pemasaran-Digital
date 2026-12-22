@@ -3,6 +3,7 @@ import { creditPreviewOrder } from "../../auth/services/projectProgress"
 import { savePaymentProof } from "../utils/paymentProof"
 import { ORDER_STATUS } from "../constants/orderStatus"
 import { updateOrderStatus } from "../../auth/services/orderService"  // ✅ import API
+import { encode } from "../../cart/cartApi"
 
 import {
   getCurrentOrderDateTime,
@@ -100,7 +101,7 @@ export function useOrderActions({
     if (!order || order.status !== ORDER_STATUS.RESULT_UPLOADED || order.revisionRequestedAt) throw new Error("Pesanan ini tidak dapat direvisi lagi.")
     if (!revisionDescription.trim()) throw new Error("Deskripsi revisi wajib diisi.")
     if (files.length > 3 || files.some(f => f.size > 5 * 1024 * 1024 || !/\.(jpe?g|png|pdf|pptx?|docx?)$/i.test(f.name))) throw new Error("Periksa jenis, jumlah, dan ukuran lampiran.")
-    if (import.meta.env.VITE_API_URL && files.length) throw new Error("API upload lampiran revisi belum tersedia.")
+      
     const changes = {
       status: ORDER_STATUS.REVISION_REQUESTED,
       revisionDescription,
@@ -108,7 +109,9 @@ export function useOrderActions({
       ...(!import.meta.env.VITE_API_URL && { revisionFiles: [...files] }),
       revisionRequestedAt: getCurrentOrderDateTime(),
     }
-    await updateOrderStatus(id, 'request-revision', { revisionDescription, revisionSupportLink })  // ✅
+    const encoded = import.meta.env.VITE_API_URL ? await Promise.all(files.map(encode)) : []
+    const saved = await updateOrderStatus(id, 'request-revision', { revisionDescription, revisionSupportLink, files: encoded })
+    if (saved?.revisionFiles) changes.revisionFiles = saved.revisionFiles
     setOrders((prevOrders) => updateOrderById(prevOrders, id, changes))
     setSelectedOrder((prevOrder) => updateSelectedOrderById(prevOrder, id, changes))
     setActiveSidebar("orders")

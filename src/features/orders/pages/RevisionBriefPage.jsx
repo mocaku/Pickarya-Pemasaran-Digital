@@ -52,7 +52,8 @@ export default function RevisionBriefPage({ selectedOrder, setCurrentPage, reque
       <div><label className="pk-label" htmlFor="revision-description">Deskripsi Request Revisi</label>
         <textarea id="revision-description" className="pk-textarea" value={description} disabled={busy} onChange={e=>setDescription(e.target.value)} placeholder="Jelaskan perubahan yang kamu inginkan..." style={{height:160}} />
       </div>
-      {apiMode ? <div><label className="pk-label" htmlFor="revision-link">Link pendukung (opsional)</label><input id="revision-link" className="pk-input" value={supportLink} onChange={e=>setSupportLink(e.target.value)} disabled={busy} placeholder="https://drive.google.com/..."/><p className="brief-file-help">Upload file revisi belum tersedia pada API. Gunakan link yang dapat diakses artist.</p></div> : <BriefFiles files={files} onChange={setFiles} label="File pendukung (opsional)" disabled={busy}/>}
+            <BriefFiles files={files} onChange={setFiles} label="File pendukung (opsional)" disabled={busy}/>
+      {apiMode && <div><label className="pk-label" htmlFor="revision-link">Link pendukung (opsional)</label><input id="revision-link" className="pk-input" value={supportLink} onChange={e=>setSupportLink(e.target.value)} disabled={busy} placeholder="https://drive.google.com/..."/></div>}
       <p className="brief-file-help">Deskripsi dan lampiran tidak dapat diubah atau dihapus setelah brief revisi dikirim.</p>
       {error && <p role="alert" className="pk-alert">{error}</p>}
       <div style={{display:"flex",gap:12}}><button type="button" disabled={busy} className="pk-btn pk-btn-ghost" style={{flex:1}} onClick={()=>setCurrentPage("orderDetail")}>Batal</button><button disabled={busy || !description.trim()} className="pk-btn pk-btn-primary" style={{flex:2}}>{busy?"Mengirim…":"Kirim Revisi"}</button></div>

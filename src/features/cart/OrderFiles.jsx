@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { getFile } from "./cartApi";
 
-export default function OrderFiles({ order }) {
+export default function OrderFiles({ order, files }) {
   const [error, setError] = useState("");
   async function download(file) {
     try {
@@ -17,11 +17,12 @@ export default function OrderFiles({ order }) {
       setError(err.message);
     }
   }
-  if (!order?.briefFiles?.length) return null;
+  const list = files || order?.briefFiles;
+  if (!list?.length) return null;
   return (
     <div>
 
-      {order.briefFiles.map((file) => (
+      {list.map((file) => (
         <p key={file.id}>
           <button
             type="button"

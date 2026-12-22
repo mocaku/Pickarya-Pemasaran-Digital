@@ -31,7 +31,7 @@ export const submitItem = (item) =>
 export const getFile = (id, file) =>
   request("/files/" + id + "/" + file.id, {}, true);
 
-function encode(file) {
+export function encode(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = () => reject(new Error("Lampiran gagal dibaca."));
