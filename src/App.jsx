@@ -94,6 +94,9 @@ function orderWithCover(order, artists) {
 
 function App() {
 const handleLoginSuccess = (user) => {
+setArtistPortfolio(null)
+setArtistId(null)
+setMyAccepting(undefined)
 setCurrentUser(user)
 setIsLoggedIn(true)
 setRole(user.role)
@@ -111,6 +114,9 @@ if (user.role === "artist") {
 const handleLogout = () => {
 logoutUser()
 setCurrentUser(null)
+setArtistPortfolio(null)
+setArtistId(null)
+setMyAccepting(undefined)
 setIsLoggedIn(false)
 setRole("buyer")
 setCurrentPage("home")
